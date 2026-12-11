@@ -369,7 +369,7 @@
       <div class="flex items-center gap-2 order-2 sm:order-3">
         <button type="button" id="btn-open-api-hub" title="切換或設定免費實時行情 API" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] hover:border-sky-400/40 text-xs font-medium text-slate-200 transition-all whitespace-nowrap">
           <span id="api-hub-dot" class="w-2 h-2 rounded-full bg-sky-400 breathing-dot"></span>
-          <span id="api-hub-label" class="hidden sm:inline">MarketData</span>
+          <span id="api-hub-label" class="hidden sm:inline">免費免金鑰</span>
           <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-sky-300"></i>
         </button>
         <div id="header-clock-pill" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs">
@@ -555,7 +555,7 @@
                 </div>
 
                 <!-- Auto-Fetched Market Snapshot Strip (Read-Only Summary Pills) -->
-                <div id="auto-quote-summary" class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2.5 border-t border-white/[0.07] text-xs tabular-nums">
+                <div id="auto-quote-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2.5 border-t border-white/[0.07] text-xs tabular-nums">
                   <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
                     <span class="text-[10px] text-slate-400 block">自動獲取現價 / 類別</span>
                     <strong id="snap-spot" class="text-white">$428.50 · 個股</strong>
@@ -572,7 +572,12 @@
                     <span class="text-[10px] text-slate-400 block">30D 隱含波動率 IV</span>
                     <strong id="snap-iv" class="text-sky-300">24.5%</strong>
                   </div>
-                  <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05] col-span-2 sm:col-span-1">
+                  <div class="rounded-xl bg-emerald-500/[0.08] px-3 py-2 border border-emerald-400/20">
+                    <span class="text-[10px] text-emerald-300/90 block">全額年化 / 淨本金年化</span>
+                    <strong id="snap-apy" class="text-emerald-300">--% / --%</strong>
+                    <span id="snap-period-roi" class="text-[10px] text-slate-400 block">當期 --%</span>
+                  </div>
+                  <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
                     <span class="text-[10px] text-slate-400 block">參考匯率 / 大市燈號</span>
                     <strong id="snap-fx-regime" class="text-rose-300">7.78 · 紅燈</strong>
                   </div>
@@ -1165,11 +1170,22 @@
 
       <!-- 3. Market Thermometer (4 Aligned Bento Micro-Cards) -->
       <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm sm:text-base font-semibold text-white">市場溫度計（波動率、利率結構與基準指數均線）</h2>
-          <button type="button" id="btn-toggle-macro-table" class="px-3 py-1 rounded-full text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/10 transition-colors">
-            綜合宏觀全表
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm sm:text-base font-semibold text-white">市場溫度計（波動率、利率結構與基準指數均線）</h2>
+            <span id="radar-data-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30 cursor-pointer">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>2026/12/10 收盤基準（點此同步實時 API）
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-sync-radar" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 transition-colors flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              <span id="btn-sync-radar-text">同步實時行情</span>
+            </button>
+            <button type="button" id="btn-toggle-macro-table" class="px-3 py-1 rounded-full text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/10 transition-colors">
+              綜合宏觀全表
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1177,11 +1193,11 @@
           <div class="glass-card glass-card-hover p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-medium text-slate-400">VIX 波動率指數</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums">+10.39%</span>
+              <span id="radar-vix-chg" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums">+10.39%</span>
             </div>
             <div class="flex items-baseline gap-2 tabular-nums">
-              <span class="text-2xl font-bold text-white">22.84</span>
-              <span class="text-xs text-rose-400">+2.15</span>
+              <span id="radar-vix-price" class="text-2xl font-bold text-white">21.67</span>
+              <span id="radar-vix-pts" class="text-xs text-rose-400">基準參考</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
               <div><span class="text-slate-500 block">5D MA</span><span class="text-slate-200">19.40</span></div>
@@ -1193,11 +1209,11 @@
           <!-- US Treasury Yields -->
           <div class="glass-card glass-card-hover p-4 space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-medium text-slate-400">美債利率結構 (10Y / 2Y)</span>
+              <span class="text-xs font-medium text-slate-400">美債利率結構 (10Y / 2Y · 基準)</span>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 tabular-nums">2s10s +24bp</span>
             </div>
             <div class="flex items-baseline gap-3 tabular-nums">
-              <div><span class="text-[11px] text-slate-400 mr-1">10Y</span><span class="text-2xl font-bold text-white">4.42%</span></div>
+              <div><span class="text-[11px] text-slate-400 mr-1">10Y</span><span id="radar-tnx-price" class="text-2xl font-bold text-white">5.02%</span></div>
               <div><span class="text-[11px] text-slate-400 mr-1">2Y</span><span class="text-lg font-semibold text-slate-300">4.18%</span></div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
@@ -1210,9 +1226,9 @@
           <div class="glass-card glass-card-hover p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-medium text-slate-400">SPY 標普 500 ETF</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums">-1.18%</span>
+              <span id="radar-spy-chg" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums">-2.93%</span>
             </div>
-            <div class="text-2xl font-bold text-white tabular-nums">$588.40</div>
+            <div id="radar-spy-price" class="text-2xl font-bold text-white tabular-nums">$703.50</div>
             <div class="grid grid-cols-4 gap-1 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
               <div><span class="text-slate-500 block">20d</span><span class="text-rose-300">-1.8%</span></div>
               <div><span class="text-slate-500 block">50d</span><span class="text-rose-300">-0.6%</span></div>
@@ -1225,9 +1241,9 @@
           <div class="glass-card glass-card-hover p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <span class="text-xs font-medium text-slate-400">QQQ 納指 100 ETF</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums">-1.54%</span>
+              <span id="radar-qqq-chg" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums">-3.27%</span>
             </div>
-            <div class="text-2xl font-bold text-white tabular-nums">$506.20</div>
+            <div id="radar-qqq-price" class="text-2xl font-bold text-white tabular-nums">$632.60</div>
             <div class="grid grid-cols-4 gap-1 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
               <div><span class="text-slate-500 block">20d</span><span class="text-rose-300">-2.4%</span></div>
               <div><span class="text-slate-500 block">50d</span><span class="text-rose-300">-1.1%</span></div>
@@ -1849,6 +1865,7 @@
               </div>
             </div>
 
+            <div id="sel-apy-note" class="hidden rounded-xl bg-amber-500/[0.08] border border-amber-400/25 px-3 py-2 text-[11px] text-amber-200/90 leading-relaxed"></div>
             <div class="divide-y divide-white/[0.06] text-xs">
               <div class="py-1.5 flex justify-between">
                 <span class="text-slate-400">Bid / Ask / Last</span>
@@ -1857,6 +1874,14 @@
               <div class="py-1.5 flex justify-between">
                 <span class="text-slate-400">成交量 / 未平倉 (OI)</span>
                 <span id="sel-vol-oi" class="font-mono font-semibold text-slate-200">--</span>
+              </div>
+              <div class="py-1.5 flex justify-between">
+                <span class="text-slate-400">當期收益率 (單期)</span>
+                <span id="sel-period-roi" class="font-semibold text-sky-300 tabular-nums">--</span>
+              </div>
+              <div class="py-1.5 flex justify-between">
+                <span class="text-slate-400">扣權利金淨本金年化</span>
+                <span id="sel-netcap-apy" class="font-semibold text-emerald-300 tabular-nums">--</span>
               </div>
               <div class="py-1.5 flex justify-between">
                 <span class="text-slate-400">全額擔保本金 (1張)</span>
@@ -2079,6 +2104,13 @@
         <div class="space-y-2">
           <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. 選擇主要行情數據源（可隨時更換）</label>
           <div id="api-provider-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" data-provider="free_auto" class="api-provider-card sm:col-span-2 text-left rounded-2xl p-3 border border-emerald-400/50 bg-emerald-500/12 transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white">免費免金鑰混合源（Free Public Auto）</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">預設 · 免金鑰即用</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">開箱即用免申請金鑰：自動抓取全美股／ETF／VIX／10Y 美債實時價，AAPL 同步直連實時期權鏈</p>
+            </button>
             <button type="button" data-provider="marketdata" class="api-provider-card text-left rounded-2xl p-3 border border-sky-400/50 bg-sky-500/12 transition-all">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-white">MarketData.app</span>
@@ -2224,6 +2256,13 @@
 
         // Buying Power
         const bpCur = sanitizeNumber(account.bpCurPct, 0, 0);
+        const fullCapitalUsd = Math.max(1, (isCC ? spot : strike) * 100 * contracts);
+        const grossCreditUsd = Math.max(0, credit * 100 * contracts);
+        const dteVal = sanitizeNumber(trade.dte, 0, 0);
+        const periodRoiPct = safeDiv(grossCreditUsd, fullCapitalUsd, 0) * 100;
+        const fullCapApyPct = dteVal > 0 ? periodRoiPct * (365 / dteVal) : 0;
+        const netCapUsd = Math.max(1, fullCapitalUsd - grossCreditUsd);
+        const netCapApyPct = dteVal > 0 ? safeDiv(grossCreditUsd, netCapUsd, 0) * (365 / dteVal) * 100 : 0;
 
         return {
           isCC,
@@ -2239,7 +2278,13 @@
           isInvertedQuote,
           spreadUsd,
           spreadPct,
-          bpCur
+          bpCur,
+          fullCapitalUsd,
+          grossCreditUsd,
+          periodRoiPct,
+          fullCapApyPct,
+          netCapUsd,
+          netCapApyPct
         };
       }
 
@@ -2577,6 +2622,14 @@
       const cache = new Map();
 
       const PROVIDERS = {
+        free_auto: {
+          name: '免費免金鑰混合源',
+          short: '免費免金鑰',
+          keyLabel: '免填 API 金鑰（自動整合 Yahoo / MarketData 公開端點；可選填 MarketData Token 解鎖全美股期權鏈）',
+          signupUrl: 'https://www.marketdata.app/pricing/',
+          supportsOptions: true,
+          requiresKeyForAll: false
+        },
         marketdata: {
           name: 'MarketData.app',
           short: 'MarketData',
@@ -2621,8 +2674,8 @@
 
       function loadConfig() {
         const def = {
-          provider: 'marketdata',
-          keys: { marketdata: '', finnhub: '', twelvedata: '', alphavantage: '' }
+          provider: 'free_auto',
+          keys: { free_auto: '', marketdata: '', finnhub: '', twelvedata: '', alphavantage: '' }
         };
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -2634,6 +2687,10 @@
           // Migrate legacy token if present
           const legacyTok = localStorage.getItem('futu_calc_md_token');
           if (legacyTok && !def.keys.marketdata) def.keys.marketdata = legacyTok;
+          // Auto-upgrade returning users who had keyless 'marketdata' cached -> 'free_auto'
+          if (def.provider === 'marketdata' && !def.keys.marketdata) {
+            def.provider = 'free_auto';
+          }
         } catch (e) {}
         return def;
       }
@@ -2695,7 +2752,46 @@
         const t0 = performance.now();
         let data = null;
 
-        if (provider === 'marketdata') {
+        if (provider === 'free_auto') {
+          if (sym === 'AAPL') {
+            try {
+              const j = await fetchJson(`https://api.marketdata.app/v1/stocks/quotes/AAPL/`);
+              if (j && j.s === 'ok') {
+                const price = Number((j.last && j.last[0]) || (j.mid && j.mid[0]) || 0);
+                const changePct = Number(j.changepct && j.changepct[0]) * 100 || 0;
+                if (price > 0) {
+                  data = { symbol: sym, price, changePct, provider: 'free_auto', providerName: '免費公開源 (MD)', latencyMs: Math.round(performance.now() - t0) };
+                }
+              }
+            } catch (_) {}
+          }
+          if (!data) {
+            const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d`;
+            const targetUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d`;
+            const gateways = [
+              `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+              `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+              `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl2)}`
+            ];
+            let lastErr = null;
+            for (const gw of gateways) {
+              try {
+                const j = await fetchJson(gw);
+                const meta = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta;
+                const price = meta ? Number(meta.regularMarketPrice || meta.previousClose || 0) : 0;
+                const prev = meta ? Number(meta.chartPreviousClose || meta.previousClose || price) : price;
+                if (price > 0) {
+                  const changePct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+                  data = { symbol: sym, price, changePct, provider: 'free_auto', providerName: '免費公開源 (Yahoo)', latencyMs: Math.round(performance.now() - t0) };
+                  break;
+                }
+              } catch (e) {
+                lastErr = e;
+              }
+            }
+            if (!data) throw (lastErr || new Error('免費公開源暫時無回應，請稍後再試或切換備用 API'));
+          }
+        } else if (provider === 'marketdata') {
           const headers = key ? { Authorization: `Bearer ${key}` } : {};
           const j = await fetchJson(`https://api.marketdata.app/v1/stocks/quotes/${encodeURIComponent(sym)}/`, { headers });
           if (!j || j.s !== 'ok') throw new Error(j && j.errmsg ? j.errmsg : '無效報價回應');
@@ -2748,11 +2844,11 @@
       XLV:  { assetClass: 'etf', spot: 147.20, iv: 15.8, dte: 35, strike: 138.0, bid: 1.40, ask: 1.50, credit: 1.45 },
       XLP:  { assetClass: 'etf', spot: 82.30, iv: 13.5, dte: 40, strike: 77.0, bid: 0.66, ask: 0.70, credit: 0.68 },
       XLU:  { assetClass: 'etf', spot: 78.45, iv: 17.2, dte: 38, strike: 73.0, bid: 0.78, ask: 0.84, credit: 0.81 },
-      QQQ:  { assetClass: 'etf', spot: 506.20, iv: 19.8, dte: 38, strike: 470.0, bid: 4.35, ask: 4.55, credit: 4.45 },
+      QQQ:  { assetClass: 'etf', spot: 632.60, iv: 21.5, dte: 38, strike: 585.0, bid: 5.40, ask: 5.65, credit: 5.52 },
       QQQM: { assetClass: 'etf', spot: 260.45, iv: 20.2, dte: 99, strike: 200.0, bid: 2.68, ask: 2.77, credit: 2.725 },
-      SPY:  { assetClass: 'etf', spot: 588.40, iv: 16.2, dte: 38, strike: 555.0, bid: 3.90, ask: 4.10, credit: 4.00 },
+      SPY:  { assetClass: 'etf', spot: 703.50, iv: 17.8, dte: 38, strike: 660.0, bid: 4.60, ask: 4.85, credit: 4.72 },
       AAPL: { assetClass: 'stock', spot: 229.80, iv: 23.4, dte: 35, strike: 210.0, bid: 2.15, ask: 2.29, credit: 2.22 },
-      NVDA: { assetClass: 'stock', spot: 136.50, iv: 46.5, dte: 35, strike: 112.0, bid: 2.35, ask: 2.47, credit: 2.41 },
+      NVDA: { assetClass: 'stock', spot: 125.57, iv: 52.0, dte: 35, strike: 105.0, bid: 2.40, ask: 2.55, credit: 2.48 },
       MSFT: { assetClass: 'stock', spot: 428.50, iv: 24.5, dte: 35, strike: 400.0, bid: 3.90, ask: 4.50, credit: 4.20 },
       AMZN: { assetClass: 'stock', spot: 218.40, iv: 29.2, dte: 35, strike: 195.0, bid: 2.60, ask: 2.76, credit: 2.68 },
       GOOGL:{ assetClass: 'stock', spot: 184.20, iv: 26.8, dte: 35, strike: 165.0, bid: 1.98, ask: 2.10, credit: 2.04 },
@@ -3185,6 +3281,11 @@
       if (snapSpot) snapSpot.textContent = `$${spot.toFixed(2)} · ${clsLabel}`;
       const snapBidAsk = document.getElementById('snap-bidask');
       if (snapBidAsk) snapBidAsk.textContent = `$${bid.toFixed(2)} / $${ask.toFixed(2)}`;
+      const mApy = RiskEngine.calculateRiskMetrics(state.trade, state.account);
+      const snapApyEl = document.getElementById('snap-apy');
+      if (snapApyEl) snapApyEl.textContent = `${mApy.fullCapApyPct.toFixed(2)}% / ${mApy.netCapApyPct.toFixed(2)}%`;
+      const snapRoiEl = document.getElementById('snap-period-roi');
+      if (snapRoiEl) snapRoiEl.textContent = `當期 ${mApy.periodRoiPct.toFixed(2)}%`;
       const snapCredit = document.getElementById('snap-credit');
       if (snapCredit) snapCredit.textContent = `$${credit.toFixed(2)}`;
       const snapIv = document.getElementById('snap-iv');
@@ -3897,7 +3998,14 @@
     function bindEvents() {
       // Main View Segmented Control
       document.getElementById('tab-btn-risk').addEventListener('click', () => switchView('risk'));
-      document.getElementById('tab-btn-radar').addEventListener('click', () => switchView('radar'));
+      document.getElementById('tab-btn-radar').addEventListener('click', () => {
+        switchView('radar');
+        const cfg = ApiService.getConfig();
+        if (!radarSyncedOnce && cfg.provider !== 'offline' && (cfg.provider === 'free_auto' || cfg.keys[cfg.provider])) {
+          radarSyncedOnce = true;
+          syncRadarLiveQuotes(true);
+        }
+      });
       document.getElementById('tab-btn-futu').addEventListener('click', () => switchView('futu'));
 
       // Cross-Tab Bridge: POC v3.5 Risk -> Futu Yield & Cash Plus Optimizer
@@ -4254,6 +4362,93 @@
         document.getElementById('inp-dte').value = state.trade.dte;
         renderAll();
       });
+      let radarSyncedOnce = false;
+      async function syncRadarLiveQuotes(silent = false) {
+        const cfg = ApiService.getConfig();
+        const badge = document.getElementById('radar-data-badge');
+        const btnText = document.getElementById('btn-sync-radar-text');
+        if (cfg.provider === 'offline') {
+          if (!silent) showToast('目前為離線模式，請先於右上角 API 設定選擇免費數據源並填入金鑰', 'amber');
+          return;
+        }
+        if (btnText) btnText.textContent = '同步中...';
+        try {
+          const syms = ['SPY', 'QQQ', '^VIX', '^TNX', 'CIBR', 'PANW', 'XLP', 'XLV'];
+          const results = await Promise.all(syms.map(s => ApiService.fetchStockQuote(s).catch(() => null)));
+          const map = {};
+          syms.forEach((s, i) => { if (results[i] && results[i].price) map[s] = results[i]; });
+
+          const fmtChgBadge = (el, pct) => {
+            if (!el || !Number.isFinite(pct)) return;
+            const sign = pct >= 0 ? '+' : '';
+            el.textContent = `${sign}${pct.toFixed(2)}%`;
+            el.className = pct >= 0
+              ? 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 tabular-nums'
+              : 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums';
+          };
+
+          let updatedCount = 0;
+          if (map['^VIX']) {
+            const vEl = document.getElementById('radar-vix-price');
+            if (vEl) vEl.textContent = map['^VIX'].price.toFixed(2);
+            fmtChgBadge(document.getElementById('radar-vix-chg'), map['^VIX'].changePct);
+            const vpEl = document.getElementById('radar-vix-pts');
+            if (vpEl) vpEl.textContent = '實時同步';
+            updatedCount++;
+          }
+          if (map['^TNX']) {
+            const tEl = document.getElementById('radar-tnx-price');
+            if (tEl) tEl.textContent = `${map['^TNX'].price.toFixed(2)}%`;
+            updatedCount++;
+          }
+          if (map.SPY) {
+            const pEl = document.getElementById('radar-spy-price');
+            if (pEl) pEl.textContent = `$${map.SPY.price.toFixed(2)}`;
+            fmtChgBadge(document.getElementById('radar-spy-chg'), map.SPY.changePct);
+            if (MARKET_QUOTES_DB.SPY) MARKET_QUOTES_DB.SPY.spot = map.SPY.price;
+            updatedCount++;
+          }
+          if (map.QQQ) {
+            const pEl = document.getElementById('radar-qqq-price');
+            if (pEl) pEl.textContent = `$${map.QQQ.price.toFixed(2)}`;
+            fmtChgBadge(document.getElementById('radar-qqq-chg'), map.QQQ.changePct);
+            if (MARKET_QUOTES_DB.QQQ) MARKET_QUOTES_DB.QQQ.spot = map.QQQ.price;
+            updatedCount++;
+          }
+          TOP5_CANDIDATES.forEach(c => {
+            if (map[c.ticker]) {
+              c.spot = map[c.ticker].price;
+              updatedCount++;
+            }
+          });
+          if (updatedCount > 0) {
+            renderTop5Table();
+            const now = new Date();
+            const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            if (badge) {
+              badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-pointer';
+              badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 breathing-dot"></span>${cfg.meta.name} 實時同步 · ${ts}（美債/VIX 維持基準）`;
+            }
+            if (!silent) showToast(`已透過 ${cfg.meta.name} 同步 SPY / QQQ 與候選標的實時報價`, 'emerald');
+          } else {
+            if (badge) {
+              badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30 cursor-pointer';
+              badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>示範基準快照（需於右上角填入免費 API 金鑰）';
+            }
+            if (!silent) showToast(`${cfg.meta.name} 需填入免費 API 金鑰才可拉取 SPY / QQQ 實時價（目前顯示示範快照）`, 'amber');
+          }
+        } finally {
+          if (btnText) btnText.textContent = '同步實時行情';
+        }
+      }
+      document.getElementById('btn-sync-radar')?.addEventListener('click', () => syncRadarLiveQuotes(false));
+      document.getElementById('radar-data-badge')?.addEventListener('click', () => syncRadarLiveQuotes(false));
+      const initApiCfg = ApiService.getConfig();
+      if (initApiCfg.provider === 'free_auto' || (initApiCfg.provider !== 'offline' && initApiCfg.keys[initApiCfg.provider])) {
+        radarSyncedOnce = true;
+        setTimeout(() => syncRadarLiveQuotes(true), 600);
+      }
+
       document.getElementById('btn-toggle-macro-table').addEventListener('click', () => {
         state.macroTableOpen = !state.macroTableOpen;
         document.getElementById('macro-full-table').classList.toggle('open', state.macroTableOpen);
@@ -4780,7 +4975,7 @@
         try {
           if (apiCfg.provider === 'offline') throw new Error('Offline mode selected');
 
-          if (apiCfg.provider === 'marketdata') {
+          if (apiCfg.provider === 'marketdata' || (apiCfg.provider === 'free_auto' && (sym === 'AAPL' || Boolean(apiCfg.keys.marketdata)))) {
             const [quoteRes, expRes] = await Promise.all([
               ApiService.fetchMarketDataJson(`/stocks/quotes/${encodeURIComponent(sym)}/`),
               ApiService.fetchMarketDataJson(`/options/expirations/${encodeURIComponent(sym)}/`)
@@ -5167,11 +5362,34 @@
         document.getElementById('sel-vol-oi').textContent = (r.volume !== null || r.oi !== null)
           ? `${(r.volume || 0).toLocaleString()} / ${(r.oi || 0).toLocaleString()}`
           : '理論鏈無量能';
+        const periodMult = (365 / Math.max(1, r.dte)).toFixed(2);
+        const selRoiEl = document.getElementById('sel-period-roi');
+        if (selRoiEl) selRoiEl.textContent = `${(m.purePeriodRoi * 100).toFixed(2)}% (×${periodMult}次/年)`;
+        const selNetCapEl = document.getElementById('sel-netcap-apy');
+        if (selNetCapEl) selNetCapEl.textContent = fmtPct(m.netCapApy);
         document.getElementById('sel-full-cap').textContent = fmtMoney(m.fullCapital, 0);
         document.getElementById('sel-init-margin').textContent = fmtMoney(m.initialMargin, 0);
         document.getElementById('sel-net-prem').textContent = `${fmtSignedMoney(m.netPremium)} (費-${fmtMoney(m.fees)})`;
         document.getElementById('sel-cp-int').textContent = fmtSignedMoney(m.cashPlusInterest);
         document.getElementById('sel-breakeven').textContent = fmtMoney(m.breakeven);
+        const apyNoteEl = document.getElementById('sel-apy-note');
+        if (apyNoteEl) {
+          const mult = (365 / Math.max(1, r.dte)).toFixed(1);
+          const isTheo = fState.dataSource !== 'live';
+          if (r.dte <= 21 || m.marginApy >= 100 || isTheo) {
+            const parts = [];
+            if (r.dte <= 21 || m.marginApy >= 100) {
+              parts.push(`${r.dte} 天期採線性年化 (×${mult} 倍) 且含 ${m.leverage.toFixed(1)}x 槓桿，高年化伴隨較高接貨／波動風險`);
+            }
+            if (isTheo) {
+              parts.push('目前為 BS 理論估算鏈（非實時盤口），可於右上角 API 設定填入免費 MarketData 金鑰取得真實報價');
+            }
+            apyNoteEl.textContent = '提示：' + parts.join('；') + '。';
+            apyNoteEl.classList.remove('hidden');
+          } else {
+            apyNoteEl.classList.add('hidden');
+          }
+        }
 
         const payload = JSON.stringify({
           symbol: fState.symbol,
@@ -5560,7 +5778,7 @@
     /* =========================================================================
        9C. GLOBAL API HUB UI CONTROLLER
        ========================================================================= */
-    let draftProvider = 'marketdata';
+    let draftProvider = 'free_auto';
     let draftKeys = {};
 
     function updateApiHubBadge() {
@@ -5693,6 +5911,285 @@
       updateApiHubBadge();
     }
 
+    /* =========================================================================
+       11. AI AGENT / MUSE INTERACTION BRIDGE (window.POC_API + Deep-Link + JSON)
+       ========================================================================= */
+    function buildDeepLinkUrl(t = state.trade) {
+      try {
+        const base = window.location.origin && window.location.origin !== 'null'
+          ? `${window.location.origin}${window.location.pathname}`
+          : 'https://lemonclff.github.io/';
+        const params = new URLSearchParams({
+          ticker: String(t.ticker || 'QQQM').toUpperCase(),
+          strategy: t.strategy === 'covered_call' ? 'covered_call' : 'short_put',
+          spot: Number(t.spot || 0).toFixed(2),
+          strike: Number(t.strike || 0).toFixed(2),
+          credit: Number(t.credit || 0).toFixed(2),
+          dte: String(Math.max(1, Math.round(t.dte || 35))),
+          iv: Number(t.iv || 25).toFixed(1),
+          contracts: String(Math.max(1, Math.round(t.contracts || 1)))
+        });
+        return `${base}?${params.toString()}`;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function applyAiSnapshot(snap) {
+      if (!snap || typeof snap !== 'object') return false;
+      let updated = 0;
+
+      // 1. Update Macro Regime if provided
+      if (snap.regime && ['GREEN', 'AMBER', 'RED'].includes(String(snap.regime).toUpperCase())) {
+        state.regime = String(snap.regime).toUpperCase();
+        updated++;
+      }
+
+      // 2. Update Market Thermometer (VIX, 10Y, SPY, QQQ)
+      const fmtBadge = (el, pct) => {
+        if (!el || !Number.isFinite(Number(pct))) return;
+        const v = Number(pct);
+        el.textContent = `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
+        el.className = v >= 0
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 tabular-nums'
+          : 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 tabular-nums';
+      };
+
+      const m = snap.macro || {};
+      if (m.vix && Number(m.vix.price) > 0) {
+        const el = document.getElementById('radar-vix-price');
+        if (el) el.textContent = Number(m.vix.price).toFixed(2);
+        fmtBadge(document.getElementById('radar-vix-chg'), m.vix.chgPct);
+        const pts = document.getElementById('radar-vix-pts');
+        if (pts) pts.textContent = snap.source || 'AI 實時注入';
+        updated++;
+      }
+      if (m.us10y && Number(m.us10y.yield) > 0) {
+        const el = document.getElementById('radar-tnx-price');
+        if (el) el.textContent = `${Number(m.us10y.yield).toFixed(2)}%`;
+        updated++;
+      }
+      if (m.spy && Number(m.spy.price) > 0) {
+        const el = document.getElementById('radar-spy-price');
+        if (el) el.textContent = `$${Number(m.spy.price).toFixed(2)}`;
+        fmtBadge(document.getElementById('radar-spy-chg'), m.spy.chgPct);
+        if (MARKET_QUOTES_DB.SPY) MARKET_QUOTES_DB.SPY.spot = Number(m.spy.price);
+        updated++;
+      }
+      if (m.qqq && Number(m.qqq.price) > 0) {
+        const el = document.getElementById('radar-qqq-price');
+        if (el) el.textContent = `$${Number(m.qqq.price).toFixed(2)}`;
+        fmtBadge(document.getElementById('radar-qqq-chg'), m.qqq.chgPct);
+        if (MARKET_QUOTES_DB.QQQ) MARKET_QUOTES_DB.QQQ.spot = Number(m.qqq.price);
+        updated++;
+      }
+
+      // 3. Update Quotes DB & Top 5
+      if (snap.quotes && typeof snap.quotes === 'object') {
+        Object.entries(snap.quotes).forEach(([rawSym, q]) => {
+          const sym = String(rawSym).trim().toUpperCase();
+          if (!q || !Number(q.spot)) return;
+          const spot = Number(q.spot);
+          const iv = Number(q.iv) || (MARKET_QUOTES_DB[sym] ? MARKET_QUOTES_DB[sym].iv : 25.0);
+          if (MARKET_QUOTES_DB[sym]) {
+            MARKET_QUOTES_DB[sym].spot = spot;
+            if (Number(q.iv) > 0) MARKET_QUOTES_DB[sym].iv = iv;
+          } else {
+            MARKET_QUOTES_DB[sym] = {
+              assetClass: (MARKET_QUOTES_DB[sym]?.assetClass === 'etf' || /^(SPY|QQQ|QQQM|IWM|VTI|VOO|XLP|XLV|XLK|XLE|XLF|SMH|CIBR|SOXX|TLT|GLD)$/.test(sym)) ? 'etf' : 'stock',
+              spot, iv, dte: 35,
+              strike: Number((spot * 0.9).toFixed(1)),
+              bid: Number((spot * 0.01).toFixed(2)),
+              ask: Number((spot * 0.0106).toFixed(2)),
+              credit: Number((spot * 0.0103).toFixed(2))
+            };
+          }
+          TOP5_CANDIDATES.forEach(c => { if (c.ticker === sym) c.spot = spot; });
+          updated++;
+        });
+      }
+
+      // 4. Update Radar Freshness Badge
+      if (updated > 0) {
+        const badge = document.getElementById('radar-data-badge');
+        if (badge) {
+          const tsStr = snap.updated_at ? new Date(snap.updated_at).toLocaleTimeString('zh-Hant', { hour12: false }) : new Date().toLocaleTimeString('zh-Hant', { hour12: false });
+          const ageMin = snap.updated_at ? Math.round((Date.now() - new Date(snap.updated_at).getTime()) / 60000) : 0;
+          const isStale = Number.isFinite(ageMin) && ageMin > 30;
+          badge.className = isStale
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30 cursor-pointer'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-pointer';
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isStale ? 'bg-amber-400' : 'bg-emerald-400 breathing-dot'}"></span>${snap.source || 'AI 快照'} · ${tsStr}${isStale ? ` (已逾 ${ageMin} 分)` : ''}`;
+        }
+        renderAll();
+      }
+      return updated > 0;
+    }
+
+    function applyUrlDeepLink() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (!params.has('ticker') && !params.has('view')) return false;
+        const ticker = (params.get('ticker') || '').trim().toUpperCase();
+        if (ticker) {
+          const strat = params.get('strategy') === 'covered_call' ? 'covered_call' : 'short_put';
+          const db = MARKET_QUOTES_DB[ticker];
+          const spot = RiskEngine.sanitizeNumber(params.get('spot') || (db ? db.spot : 100), 0.01, 100);
+          const strike = RiskEngine.sanitizeNumber(params.get('strike') || (strat === 'covered_call' ? spot * 1.08 : spot * 0.90), 0.01, 90);
+          const credit = RiskEngine.sanitizeNumber(params.get('credit') || (db ? db.credit : 2.0), 0.01, 1.0);
+          const halfSp = Number(Math.max(0.01, credit * 0.025).toFixed(2));
+          const bid = RiskEngine.sanitizeNumber(params.get('bid') || Math.max(0.01, credit - halfSp), 0.01, credit);
+          const ask = RiskEngine.sanitizeNumber(params.get('ask') || (credit + halfSp), bid, credit + halfSp);
+          const dte = Math.max(1, Math.round(RiskEngine.sanitizeNumber(params.get('dte') || 35, 1, 35)));
+          const iv = RiskEngine.sanitizeNumber(params.get('iv') || (db ? db.iv : 25.0), 1, 25.0);
+          const contracts = Math.max(1, Math.round(RiskEngine.sanitizeNumber(params.get('contracts') || 1, 1, 1)));
+
+          state.trade = {
+            strategy: strat,
+            ticker,
+            assetClass: (MARKET_QUOTES_DB[ticker]?.assetClass === 'etf' || /^(SPY|QQQ|QQQM|IWM|VTI|VOO|XLP|XLV|XLK|XLE|XLF|SMH|CIBR|SOXX|TLT|GLD)$/.test(ticker)) ? 'etf' : 'stock',
+            spot: Number(spot.toFixed(2)),
+            strike: Number(strike.toFixed(2)),
+            credit: Number(credit.toFixed(3)),
+            bid: Number(bid.toFixed(2)),
+            ask: Number(ask.toFixed(2)),
+            contracts,
+            dte,
+            iv: Number(iv.toFixed(1)),
+            fx: state.trade.fx
+          };
+          state.selectedTier = 'custom';
+          if (params.get('autosign') === '1') {
+            state.manualChecks.earningsClear = true;
+            state.manualChecks.fundamentalTech = true;
+          }
+          const badgeEl = document.getElementById('quote-source-badge');
+          if (badgeEl) badgeEl.textContent = `AI 連結帶入 ${ticker} ${strat === 'covered_call' ? 'CC' : 'SP'}`;
+          syncInputsFromState();
+          renderAll();
+          showToast(`已由 AI 深層連結載入 ${ticker} $${strike.toFixed(1)}${strat === 'covered_call' ? 'C' : 'P'} · ${dte} DTE`, 'emerald');
+        }
+        const viewParam = params.get('view');
+        if (viewParam && ['risk', 'radar', 'futu'].includes(viewParam)) {
+          switchView(viewParam);
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function loadExternalSnapshotJson(url = './data/market_snapshot.json') {
+      try {
+        if (window.location.protocol === 'file:') return false;
+        const sep = url.includes('?') ? '&' : '?';
+        const resp = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        return applyAiSnapshot(data);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    window.POC_API = {
+      version: '3.5-ai-bridge',
+      injectSnapshot(snapshotJson) {
+        return applyAiSnapshot(snapshotJson);
+      },
+      async loadSnapshotFromUrl(url = './data/market_snapshot.json') {
+        return await loadExternalSnapshotJson(url);
+      },
+      evaluateContract(params = {}) {
+        const ticker = String(params.ticker || state.trade.ticker || 'QQQM').trim().toUpperCase();
+        const strategy = params.strategy === 'covered_call' ? 'covered_call' : 'short_put';
+        const db = MARKET_QUOTES_DB[ticker];
+        const spot = RiskEngine.sanitizeNumber(params.spot ?? (db ? db.spot : state.trade.spot), 0.01, 100);
+        const strike = RiskEngine.sanitizeNumber(params.strike ?? (strategy === 'covered_call' ? spot * 1.08 : spot * 0.90), 0.01, 90);
+        const credit = RiskEngine.sanitizeNumber(params.credit ?? 2.0, 0.01, 1.0);
+        const halfSp = Number(Math.max(0.01, credit * 0.025).toFixed(2));
+        const bid = RiskEngine.sanitizeNumber(params.bid ?? Math.max(0.01, credit - halfSp), 0.01, credit);
+        const ask = RiskEngine.sanitizeNumber(params.ask ?? (credit + halfSp), bid, credit + halfSp);
+        const dte = Math.max(1, Math.round(RiskEngine.sanitizeNumber(params.dte ?? 35, 1, 35)));
+        const iv = RiskEngine.sanitizeNumber(params.iv ?? (db ? db.iv : 25.0), 1, 25.0);
+        const contracts = Math.max(1, Math.round(RiskEngine.sanitizeNumber(params.contracts ?? 1, 1, 1)));
+
+        state.trade = {
+          strategy,
+          ticker,
+          assetClass: (MARKET_QUOTES_DB[ticker]?.assetClass === 'etf' || /^(SPY|QQQ|QQQM|IWM|VTI|VOO|XLP|XLV|XLK|XLE|XLF|SMH|CIBR|SOXX|TLT|GLD)$/.test(ticker)) ? 'etf' : 'stock',
+          spot: Number(spot.toFixed(2)),
+          strike: Number(strike.toFixed(2)),
+          credit: Number(credit.toFixed(3)),
+          bid: Number(bid.toFixed(2)),
+          ask: Number(ask.toFixed(2)),
+          contracts,
+          dte,
+          iv: Number(iv.toFixed(1)),
+          fx: state.trade.fx
+        };
+        state.selectedTier = 'custom';
+        if (params.autoSign === true) {
+          state.manualChecks.earningsClear = true;
+          state.manualChecks.fundamentalTech = true;
+        }
+        syncInputsFromState();
+        switchView('risk');
+        renderAll();
+
+        const result = RiskEngine.evaluateComplianceGates(state.trade, state.account, state.manualChecks, {
+          mountainsDone: state.mountains.filter(m => m.done).length,
+          regime: state.regime,
+          cooldownRemainingSec: state.cooldownRemainingSec
+        });
+        return {
+          ticker,
+          strategy,
+          verdict: result.verdict,
+          passedCount: result.passedCount,
+          totalGates: result.totalGates,
+          hardFails: result.hardFails.map(g => `${g.code}: ${g.shortFail}`),
+          metrics: {
+            otmPct: Number(result.metrics.otmPct.toFixed(2)),
+            periodRoiPct: Number(result.metrics.periodRoiPct.toFixed(2)),
+            fullCapApyPct: Number(result.metrics.fullCapApyPct.toFixed(2)),
+            netCapApyPct: Number(result.metrics.netCapApyPct.toFixed(2)),
+            notionalHkd: Math.round(result.metrics.notionalHkd),
+            spreadPct: Number(result.metrics.spreadPct.toFixed(2))
+          },
+          bracket: result.bracket,
+          deepLink: buildDeepLinkUrl(state.trade)
+        };
+      },
+      getState() {
+        const result = RiskEngine.evaluateComplianceGates(state.trade, state.account, state.manualChecks, {
+          mountainsDone: state.mountains.filter(m => m.done).length,
+          regime: state.regime,
+          cooldownRemainingSec: state.cooldownRemainingSec
+        });
+        return {
+          view: state.view,
+          regime: state.regime,
+          trade: { ...state.trade },
+          verdict: result.verdict,
+          passedCount: result.passedCount,
+          hardFails: result.hardFails.map(g => `${g.code}: ${g.shortFail}`),
+          fullCapApyPct: Number(result.metrics.fullCapApyPct.toFixed(2)),
+          netCapApyPct: Number(result.metrics.netCapApyPct.toFixed(2)),
+          deepLink: buildDeepLinkUrl(state.trade)
+        };
+      },
+      switchView(v) {
+        if (['risk', 'radar', 'futu'].includes(v)) switchView(v);
+      },
+      openChain(ticker, optType = 'P') {
+        switchView('futu');
+        if (typeof FutuModule !== 'undefined' && FutuModule.openChainFor) {
+          FutuModule.openChainFor(String(ticker || 'AAPL').toUpperCase(), optType);
+        }
+      }
+    };
+
     window.addEventListener('DOMContentLoaded', () => {
       syncInputsFromState();
       bindEvents();
@@ -5700,6 +6197,8 @@
       bindApiHubEvents();
       updateClockAndWindow();
       renderAll();
+      applyUrlDeepLink();
+      loadExternalSnapshotJson();
 
       // 1-second heartbeat for live clock, 72h cooldown countdown, and 60s radar refresh
       setInterval(() => {

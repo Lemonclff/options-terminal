@@ -1,0 +1,52 @@
+{
+  "updated_at": "2026-12-11T14:30:00+08:00",
+  "source": "Muse Live Agent (2026/12/10 收盤基準)",
+  "regime": "AMBER",
+  "macro": {
+    "vix": {
+      "price": 21.67,
+      "chgPct": 2.15
+    },
+    "us10y": {
+      "yield": 5.02
+    },
+    "spy": {
+      "price": 703.5,
+      "chgPct": -2.93
+    },
+    "qqq": {
+      "price": 632.6,
+      "chgPct": -3.27
+    }
+  },
+  "quotes": {
+    "QQQ": {
+      "spot": 632.6,
+      "iv": 21.5
+    },
+    "SPY": {
+      "spot": 703.5,
+      "iv": 17.8
+    },
+    "QQQM": {
+      "spot": 260.51,
+      "iv": 22.0
+    },
+    "NVDA": {
+      "spot": 125.57,
+      "iv": 52.0
+    },
+    "AAPL": {
+      "spot": 341.4,
+      "iv": 26.0
+    },
+    "MSFT": {
+      "spot": 455.69,
+      "iv": 24.5
+    },
+    "TSLA": {
+      "spot": 347.87,
+      "iv": 56.0
+    }
+  }
+}
