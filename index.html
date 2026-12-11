@@ -342,7 +342,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">POC v3.5</h1>
-            <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-slate-300">Short Put 風控</span>
+            <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/5 border border-white/10 text-slate-300">SP / CC 風控</span>
           </div>
           <p class="text-[11px] text-slate-400 truncate hidden lg:block">期權合規審批與選股終端</p>
         </div>
@@ -396,120 +396,36 @@
     <!-- ========================================================= -->
     <section id="view-risk" class="space-y-5">
 
-      <!-- 1. Governance Bar & Mode Switcher -->
-      <div class="glass-card p-3.5 sm:p-4 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <!-- Scenario Mode Pills -->
-          <div class="flex flex-wrap items-center gap-1.5" id="mode-switcher">
-            <button type="button" data-mode="gates" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/15 text-white border border-white/20 transition-all flex items-center gap-1.5">
-              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>1.開倉10關
-            </button>
-            <button type="button" data-mode="crash" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
-              2.大跌急救
-            </button>
-            <button type="button" data-mode="mind" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
-              3.心法冷靜
-            </button>
-            <button type="button" data-mode="avg" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
-              4.溝貨機
-            </button>
-            <button type="button" data-mode="sop" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
-              5.SOP/再保
-            </button>
-            <button type="button" data-mode="mountains" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all flex items-center gap-1">
-              <span>6.7座大山</span>
-              <span id="pill-mountains-badge" class="tabular-nums text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300">4/7</span>
-            </button>
-          </div>
-
-          <!-- Quick Presets & Mobile Clock -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-preset-reject" class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 transition-all">
-              重設違規情境
-            </button>
-            <button type="button" id="btn-preset-pass" class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all">
-              套用合規示範
-            </button>
-          </div>
-        </div>
-
-        <!-- Trading Window Detail + Risk Status Micro-Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-          <!-- Cooldown Lock Card -->
-          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-                <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-400"></i>3 日冷靜期狀態機
-              </span>
-              <span id="cooldown-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">鎖定中</span>
+      <!-- 2. Sticky Final Compliance Verdict Banner -->
+      <div id="verdict-banner" class="verdict-card verdict-reject sticky top-[60px] z-30 px-4 py-2.5 sm:px-5 sm:py-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div id="verdict-icon-box" class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center flex-shrink-0 transition-all duration-500">
+              <i data-lucide="shield-x" class="w-6 h-6 text-rose-400" id="verdict-icon"></i>
             </div>
-            <div class="flex items-baseline justify-between gap-2">
-              <div id="cooldown-timer" class="text-lg font-semibold tabular-nums tracking-tight text-rose-300">71:42:18</div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="btn-start-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors">啟動冷卻</button>
-                <button type="button" id="btn-override-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition-colors">覆寫解除</button>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="verdict-badge" class="text-base sm:text-lg font-bold tracking-tight text-rose-300">禁止開倉 (REJECT)</span>
+                <span id="verdict-score-pill" class="tabular-nums px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-200 border border-rose-500/30">4 / 10 關通過</span>
+                <span id="verdict-ticker-pill" class="tabular-nums px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-slate-200 border border-white/10">MSFT $400P · 35 DTE</span>
               </div>
+              <p id="verdict-summary" class="text-xs text-slate-400 mt-1">偵測到 6 項硬性否決條款未通過，請修正合約參數、完成人工核簽或解除冷卻鎖定。</p>
+              <div id="verdict-segments" class="flex items-center gap-1 mt-2" aria-label="十關合規進度條"></div>
             </div>
           </div>
 
-          <!-- 7 Mountains Progress -->
-          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2 cursor-pointer hover:border-white/15 transition-colors" id="card-mountains-shortcut">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-                <i data-lucide="mountain" class="w-3.5 h-3.5 text-slate-400"></i>7 座大山改善進度
-              </span>
-              <span id="mountains-status-text" class="text-xs font-semibold tabular-nums text-amber-300">4 / 7 (需 ≥5)</span>
-            </div>
-            <div class="space-y-1.5">
-              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                <div id="mountains-bar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 57%;"></div>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400">
-                <span>點擊檢視改善清單</span>
-                <button type="button" id="regime-mini-pill" title="點擊快速切換大市燈號" class="px-2 py-0.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition-colors">大市：紅燈 ↻</button>
-              </div>
-            </div>
+          <!-- Quick Sign-All + Failed Gates Pills -->
+          <div class="flex flex-wrap items-center gap-1.5 md:justify-end">
+            <button type="button" id="btn-quick-sign-all" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition-all flex items-center gap-1 whitespace-nowrap">
+              <i data-lucide="check-check" class="w-3.5 h-3.5"></i>一鍵核簽 G7+G8
+            </button>
+          <div id="verdict-fails-container" class="flex flex-wrap items-center gap-1.5 md:max-w-lg md:justify-end">
+            <!-- Populated dynamically -->
           </div>
-
-          <!-- Defensive Cash Ratio -->
-          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-                <i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i>防守資金比例
-              </span>
-              <span id="cash-ratio-badge" class="text-xs font-semibold tabular-nums text-emerald-300">34.0% / 底線 30%</span>
-            </div>
-            <div class="space-y-1.5">
-              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                <div id="cash-ratio-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 68%;"></div>
-              </div>
-              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
-                <span id="cash-ratio-hkd" class="whitespace-nowrap">約 HK$680,000</span>
-                <span id="cash-ratio-diff" class="whitespace-nowrap text-emerald-300">緩衝 +4.0%</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Monthly Realized Loss -->
-          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-                <i data-lucide="activity" class="w-3.5 h-3.5 text-slate-400"></i>當月累計實損 vs 上限
-              </span>
-              <span id="monthly-loss-pct" class="text-xs font-semibold tabular-nums text-emerald-300">46.3%</span>
-            </div>
-            <div class="space-y-1.5">
-              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                <div id="monthly-loss-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 46%;"></div>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
-                <span id="monthly-loss-nums">HK$18,500 / HK$40,000</span>
-                <span id="monthly-loss-remain">餘額 HK$21,500</span>
-              </div>
-            </div>
           </div>
         </div>
       </div>
+
 
       <!-- Emergency Tool Drawer (Hidden in Daily Mode 1, Shown for Modes 2-6) -->
       <div id="emergency-drawer" class="hidden glass-card p-5 border-amber-400/20">
@@ -530,30 +446,6 @@
         <div id="drawer-content"></div>
       </div>
 
-      <!-- 2. Sticky Final Compliance Verdict Banner -->
-      <div id="verdict-banner" class="verdict-card verdict-reject sticky top-[62px] z-30 p-4 sm:p-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-          <div class="flex items-start sm:items-center gap-3.5">
-            <div id="verdict-icon-box" class="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center flex-shrink-0 transition-all duration-500">
-              <i data-lucide="shield-x" class="w-6 h-6 text-rose-400" id="verdict-icon"></i>
-            </div>
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span id="verdict-badge" class="text-base sm:text-lg font-bold tracking-tight text-rose-300">禁止開倉 (REJECT)</span>
-                <span id="verdict-score-pill" class="tabular-nums px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-200 border border-rose-500/30">4 / 10 關通過</span>
-                <span id="verdict-ticker-pill" class="tabular-nums px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/[0.06] text-slate-200 border border-white/10">MSFT $400P · 35 DTE</span>
-              </div>
-              <p id="verdict-summary" class="text-xs text-slate-400 mt-1">偵測到 6 項硬性否決條款未通過，請修正合約參數、完成人工核簽或解除冷卻鎖定。</p>
-              <div id="verdict-segments" class="flex items-center gap-1 mt-2" aria-label="十關合規進度條"></div>
-            </div>
-          </div>
-
-          <!-- Failed Gates Pills -->
-          <div id="verdict-fails-container" class="flex flex-wrap items-center gap-1.5 md:max-w-lg md:justify-end">
-            <!-- Populated dynamically -->
-          </div>
-        </div>
-      </div>
 
       <!-- 3. Streamlined Ticker Auto-Fetch & Collapsible Advanced Parameters -->
       <div class="glass-card overflow-hidden">
@@ -581,21 +473,31 @@
                   <div class="flex-1 min-w-0 relative">
                     <div class="flex items-center justify-between gap-2 mb-1.5">
                       <label class="text-[11px] font-medium text-slate-300" for="inp-quick-ticker">步驟 1：輸入或點選美股／ETF 代號（免手動填表）</label>
-                      <div class="inline-flex items-center p-0.5 rounded-full bg-black/35 border border-white/10" role="group" aria-label="輸入模式切換">
-                        <button type="button" id="btn-mode-auto" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/25 text-sky-200 transition-all">全自動免輸入</button>
-                        <button type="button" id="btn-mode-manual" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium text-slate-400 hover:text-white transition-all">手動自訂</button>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <div class="inline-flex items-center p-0.5 rounded-full bg-black/35 border border-white/10" role="group" aria-label="期權策略切換">
+                          <button type="button" id="btn-risk-strat-sp" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all">Short Put</button>
+                          <button type="button" id="btn-risk-strat-cc" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-amber-200 transition-all">Covered Call</button>
+                        </div>
+                        <div class="inline-flex items-center p-0.5 rounded-full bg-black/35 border border-white/10" role="group" aria-label="輸入模式切換">
+                          <button type="button" id="btn-mode-auto" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sky-500/25 text-sky-200 transition-all">全自動免輸入</button>
+                          <button type="button" id="btn-mode-manual" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium text-slate-400 hover:text-white transition-all">手動自訂</button>
+                        </div>
                       </div>
                     </div>
                     <div class="flex items-center gap-2">
                       <div class="relative flex-1">
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                        <input id="inp-quick-ticker" type="text" autocomplete="off" value="MSFT" placeholder="輸入代號如 CIBR、PANW、NVDA、AAPL..." class="fintech-input !pl-9 !py-2.5 uppercase font-bold tracking-wider text-sm" />
+                        <input id="inp-quick-ticker" type="text" autocomplete="off" value="MSFT" placeholder="按 / 快速搜尋代號如 AAPL、NVDA、QQQM..." class="fintech-input !pl-9 !py-2.5 uppercase font-bold tracking-wider text-sm" />
                         <!-- Autocomplete Dropdown -->
                         <div id="ticker-autocomplete" class="hidden absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-2xl bg-[#0D111A]/95 backdrop-blur-xl border border-white/15 shadow-2xl overflow-hidden max-h-60 overflow-y-auto"></div>
                       </div>
                       <button type="button" id="btn-fetch-ticker" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/85 hover:bg-sky-400 text-slate-950 shadow-lg shadow-sky-500/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
                         <i data-lucide="zap" class="w-4 h-4"></i>
                         <span id="btn-fetch-text">自動獲取</span>
+                      </button>
+                      <button type="button" id="btn-jump-to-chain" title="直接前往實時期權鏈挑選真實合約" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                        <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">期權鏈挑選</span>
                       </button>
                     </div>
                   </div>
@@ -644,7 +546,7 @@
                 <!-- Step 2: 3 Clickable Auto-Generated SP Strategy Cards (Zero Manual Input!) -->
                 <div id="strategy-cards-wrap" class="space-y-2 pt-2 border-t border-white/[0.07]">
                   <div class="flex items-center justify-between text-[11px]">
-                    <span class="font-medium text-slate-300">步驟 2：單擊選擇自動推薦 Short Put 合約方案（免手動填寫行使價與權利金）</span>
+                    <span id="step2-strategy-label" class="font-medium text-slate-300">步驟 2：單擊選擇自動推薦 Short Put 合約方案（免手動填寫行使價與權利金）</span>
                     <span class="text-slate-400 hidden sm:inline">依現價與 30D IV 即時生成</span>
                   </div>
                   <div id="strategy-cards-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -693,8 +595,9 @@
                 <!-- Visual Range Bar -->
                 <div class="relative pt-5 pb-2">
                   <div class="h-2.5 rounded-full bg-white/[0.07] relative overflow-hidden">
-                    <div class="absolute inset-y-0 left-0 w-[28%] bg-gradient-to-r from-emerald-500/45 to-emerald-500/20 border-r border-emerald-400/60"></div>
+                    <div id="em-safe-left" class="absolute inset-y-0 left-0 w-[28%] bg-gradient-to-r from-emerald-500/45 to-emerald-500/20 border-r border-emerald-400/60 transition-opacity duration-300"></div>
                     <div class="absolute inset-y-0 left-[28%] w-[44%] bg-gradient-to-r from-amber-500/20 via-sky-500/20 to-amber-500/20"></div>
+                    <div id="em-safe-right" class="absolute inset-y-0 right-0 w-[28%] bg-gradient-to-l from-emerald-500/45 to-emerald-500/20 border-l border-emerald-400/60 opacity-0 transition-opacity duration-300"></div>
                     <div class="absolute inset-y-0 left-[50%] w-0.5 bg-white/70"></div>
                   </div>
 
@@ -853,95 +756,30 @@
         </div>
       </div>
 
-      <!-- 4. Pre-Trade Quantitative Risk Bento Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- OTM Cushion -->
-        <div class="glass-card glass-card-hover p-4 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-400">價外緩衝幅度 (OTM)</span>
-            <span id="kpi-otm-pill" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">價外保護</span>
+
+      <!-- Ergonomic 2-Column Trading Cockpit -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Main Column: 10-Gate Compliance Matrix + Bracket Order Blueprint -->
+        <div class="lg:col-span-7 space-y-5">
+      <!-- 6. POC v3.5 10-Gate Compliance Approval Matrix -->
+      <div class="space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 class="text-base font-semibold text-white">POC v3.5 十關合規審批矩陣</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/[0.06] text-slate-300 border border-white/10">任一硬條款失敗即觸發 REJECT</span>
           </div>
-          <div>
-            <div id="kpi-otm-pct" class="text-2xl font-bold tabular-nums tracking-tight text-white">6.65%</div>
-            <div class="text-xs text-slate-400 tabular-nums mt-1">絕對緩衝：<span id="kpi-otm-usd" class="text-slate-200 font-medium">$28.50</span></div>
-          </div>
-          <div class="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-white/[0.06]">
-            <span>公式：(Spot − Strike) / Spot</span>
-            <span id="kpi-otm-vs-em" class="tabular-nums text-amber-300">0.88× EM</span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-approve-manual" class="px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-colors">
+              一鍵核簽 7–8 關
+            </button>
+            <button type="button" id="btn-reset-7-10" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>重設 7–10 關
+            </button>
           </div>
         </div>
 
-        <!-- Notional Exposure with SVG Ring -->
-        <div class="glass-card glass-card-hover p-4 flex items-center justify-between gap-3">
-          <div class="space-y-1.5 min-w-0">
-            <span class="text-xs font-medium text-slate-400 block">名義接貨曝險</span>
-            <div id="kpi-notional-hkd" class="text-xl font-bold tabular-nums tracking-tight text-white truncate">HK$311,200</div>
-            <div class="text-xs text-slate-400 tabular-nums">
-              上限：<span id="kpi-notional-cap-hkd" class="text-slate-300">HK$120,000</span>
-            </div>
-            <span id="kpi-notional-pill" class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/25">超出 6% 上限</span>
-          </div>
-          <!-- Circular Gauge -->
-          <div class="relative w-16 h-16 flex-shrink-0">
-            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6"></circle>
-              <circle id="ring-notional" cx="32" cy="32" r="26" fill="none" stroke="#F43F5E" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="30" class="transition-all duration-500"></circle>
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span id="kpi-notional-pct" class="text-xs font-bold tabular-nums text-rose-300">15.6%</span>
-              <span class="text-[9px] text-slate-400">NAV</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Concentration Limit -->
-        <div class="glass-card glass-card-hover p-4 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-400">同類敞口集中度</span>
-            <span id="kpi-sector-pill" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">≤ 35% 合規</span>
-          </div>
-          <div>
-            <div class="flex items-baseline gap-2">
-              <span id="kpi-sector-total" class="text-2xl font-bold tabular-nums tracking-tight text-white">33.6%</span>
-              <span id="kpi-sector-cap-lbl" class="text-xs text-slate-400 tabular-nums">/ 35.0%</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-white/[0.07] overflow-hidden flex mt-2">
-              <div id="bar-sector-existing" class="h-full bg-sky-400/70 transition-all duration-500" style="width: 51%;"></div>
-              <div id="bar-sector-new" class="h-full bg-emerald-400 transition-all duration-500" style="width: 44%;"></div>
-            </div>
-          </div>
-          <div class="text-[11px] text-slate-400 flex items-center justify-between tabular-nums pt-1">
-            <span>現有 <strong id="kpi-sector-cur" class="text-slate-200">18.0%</strong></span>
-            <span>本筆 <strong id="kpi-sector-add" class="text-emerald-300">+15.6%</strong></span>
-          </div>
-        </div>
-
-        <!-- Liquidity & Leverage Monitor -->
-        <div class="glass-card glass-card-hover p-4 flex flex-col justify-between gap-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-400">流動性與槓桿監控</span>
-            <span id="kpi-liq-pill" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/25">價差過寬</span>
-          </div>
-          <div class="space-y-2.5">
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-400">Bid-Ask 差價比</span>
-                <span id="kpi-spread-pct" class="tabular-nums font-semibold text-rose-300">14.29% (限 ≤10%)</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                <div id="bar-spread" class="h-full rounded-full bg-rose-400 transition-all duration-500" style="width: 100%;"></div>
-              </div>
-            </div>
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <span class="text-slate-400">購買力利用率</span>
-                <span id="kpi-bp-pct" class="tabular-nums font-semibold text-emerald-300">42.0% (限 ≤50%)</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
-                <div id="bar-bp" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 84%;"></div>
-              </div>
-            </div>
-          </div>
+        <div id="gates-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- 10 Gates rendered dynamically -->
         </div>
       </div>
 
@@ -1014,25 +852,218 @@
         </div>
       </div>
 
-      <!-- 6. POC v3.5 10-Gate Compliance Approval Matrix -->
-      <div class="space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-base font-semibold text-white">POC v3.5 十關合規審批矩陣</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/[0.06] text-slate-300 border border-white/10">任一硬條款失敗即觸發 REJECT</span>
+        </div>
+
+        <!-- Right Sidebar Column: 2x2 Risk KPIs + Governance & Emergency Tools -->
+        <div class="lg:col-span-5 space-y-5">
+      <!-- 4. Pre-Trade Quantitative Risk Bento Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- OTM Cushion -->
+        <div class="glass-card glass-card-hover p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">價外緩衝幅度 (OTM)</span>
+            <span id="kpi-otm-pill" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">價外保護</span>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-approve-manual" class="px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-colors">
-              一鍵核簽 7–8 關
+          <div>
+            <div id="kpi-otm-pct" class="text-2xl font-bold tabular-nums tracking-tight text-white">6.65%</div>
+            <div class="text-xs text-slate-400 tabular-nums mt-1">絕對緩衝：<span id="kpi-otm-usd" class="text-slate-200 font-medium">$28.50</span></div>
+          </div>
+          <div class="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-white/[0.06]">
+            <span id="kpi-otm-formula">公式：(Spot − Strike) / Spot</span>
+            <span id="kpi-otm-vs-em" class="tabular-nums text-amber-300">0.88× EM</span>
+          </div>
+        </div>
+
+        <!-- Notional Exposure with SVG Ring -->
+        <div class="glass-card glass-card-hover p-4 flex items-center justify-between gap-3">
+          <div class="space-y-1.5 min-w-0">
+            <span id="kpi-notional-title" class="text-xs font-medium text-slate-400 block">名義接貨曝險</span>
+            <div id="kpi-notional-hkd" class="text-xl font-bold tabular-nums tracking-tight text-white truncate">HK$311,200</div>
+            <div class="text-xs text-slate-400 tabular-nums">
+              上限：<span id="kpi-notional-cap-hkd" class="text-slate-300">HK$120,000</span>
+            </div>
+            <span id="kpi-notional-pill" class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/25">超出 6% 上限</span>
+          </div>
+          <!-- Circular Gauge -->
+          <div class="relative w-16 h-16 flex-shrink-0">
+            <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="6"></circle>
+              <circle id="ring-notional" cx="32" cy="32" r="26" fill="none" stroke="#F43F5E" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="30" class="transition-all duration-500"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="kpi-notional-pct" class="text-xs font-bold tabular-nums text-rose-300">15.6%</span>
+              <span class="text-[9px] text-slate-400">NAV</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Concentration Limit -->
+        <div class="glass-card glass-card-hover p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">同類敞口集中度</span>
+            <span id="kpi-sector-pill" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">≤ 35% 合規</span>
+          </div>
+          <div>
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-sector-total" class="text-2xl font-bold tabular-nums tracking-tight text-white">33.6%</span>
+              <span id="kpi-sector-cap-lbl" class="text-xs text-slate-400 tabular-nums">/ 35.0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white/[0.07] overflow-hidden flex mt-2">
+              <div id="bar-sector-existing" class="h-full bg-sky-400/70 transition-all duration-500" style="width: 51%;"></div>
+              <div id="bar-sector-new" class="h-full bg-emerald-400 transition-all duration-500" style="width: 44%;"></div>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-400 flex items-center justify-between tabular-nums pt-1">
+            <span>現有 <strong id="kpi-sector-cur" class="text-slate-200">18.0%</strong></span>
+            <span>本筆 <strong id="kpi-sector-add" class="text-emerald-300">+15.6%</strong></span>
+          </div>
+        </div>
+
+        <!-- Liquidity & Leverage Monitor -->
+        <div class="glass-card glass-card-hover p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">流動性與槓桿監控</span>
+            <span id="kpi-liq-pill" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/25">價差過寬</span>
+          </div>
+          <div class="space-y-2.5">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">Bid-Ask 差價比</span>
+                <span id="kpi-spread-pct" class="tabular-nums font-semibold text-rose-300">14.29% (限 ≤10%)</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <div id="bar-spread" class="h-full rounded-full bg-rose-400 transition-all duration-500" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-400">購買力利用率</span>
+                <span id="kpi-bp-pct" class="tabular-nums font-semibold text-emerald-300">42.0% (限 ≤50%)</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <div id="bar-bp" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 84%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- 1. Governance Bar & Mode Switcher -->
+      <div class="glass-card p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <!-- Scenario Mode Pills -->
+          <div class="flex flex-wrap items-center gap-1.5" id="mode-switcher">
+            <button type="button" data-mode="gates" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/15 text-white border border-white/20 transition-all flex items-center gap-1.5">
+              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>1.開倉10關
             </button>
-            <button type="button" id="btn-reset-7-10" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors flex items-center gap-1.5">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>重設 7–10 關
+            <button type="button" data-mode="crash" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
+              2.大跌急救
+            </button>
+            <button type="button" data-mode="mind" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
+              3.心法冷靜
+            </button>
+            <button type="button" data-mode="avg" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
+              4.溝貨機
+            </button>
+            <button type="button" data-mode="sop" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all">
+              5.SOP/再保
+            </button>
+            <button type="button" data-mode="mountains" class="mode-pill px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all flex items-center gap-1">
+              <span>6.7座大山</span>
+              <span id="pill-mountains-badge" class="tabular-nums text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300">4/7</span>
+            </button>
+          </div>
+
+          <!-- Quick Presets & Mobile Clock -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-preset-reject" class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 transition-all">
+              重設違規情境
+            </button>
+            <button type="button" id="btn-preset-pass" class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all">
+              套用合規示範
             </button>
           </div>
         </div>
 
-        <div id="gates-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <!-- 10 Gates rendered dynamically -->
+        <!-- Trading Window Detail + Risk Status Micro-Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <!-- Cooldown Lock Card -->
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-400"></i>3 日冷靜期狀態機
+              </span>
+              <span id="cooldown-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">鎖定中</span>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <div id="cooldown-timer" class="text-lg font-semibold tabular-nums tracking-tight text-rose-300">71:42:18</div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-start-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors">啟動冷卻</button>
+                <button type="button" id="btn-override-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition-colors">覆寫解除</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7 Mountains Progress -->
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2 cursor-pointer hover:border-white/15 transition-colors" id="card-mountains-shortcut">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="mountain" class="w-3.5 h-3.5 text-slate-400"></i>7 座大山改善進度
+              </span>
+              <span id="mountains-status-text" class="text-xs font-semibold tabular-nums text-amber-300">4 / 7 (需 ≥5)</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <div id="mountains-bar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 57%;"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>點擊檢視改善清單</span>
+                <button type="button" id="regime-mini-pill" title="點擊快速切換大市燈號" class="px-2 py-0.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition-colors">大市：紅燈 ↻</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Defensive Cash Ratio -->
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i>防守資金比例
+              </span>
+              <span id="cash-ratio-badge" class="text-xs font-semibold tabular-nums text-emerald-300">34.0% / 底線 30%</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <div id="cash-ratio-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 68%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
+                <span id="cash-ratio-hkd" class="whitespace-nowrap">約 HK$680,000</span>
+                <span id="cash-ratio-diff" class="whitespace-nowrap text-emerald-300">緩衝 +4.0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Realized Loss -->
+          <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-slate-400"></i>當月累計實損 vs 上限
+              </span>
+              <span id="monthly-loss-pct" class="text-xs font-semibold tabular-nums text-emerald-300">46.3%</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                <div id="monthly-loss-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 46%;"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                <span id="monthly-loss-nums">HK$18,500 / HK$40,000</span>
+                <span id="monthly-loss-remain">餘額 HK$21,500</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
         </div>
       </div>
     </section>
@@ -1752,6 +1783,10 @@
               <div class="text-xs font-semibold text-white flex items-center gap-2">
                 <span>期權鏈即時年化列表</span>
                 <span id="opt-chain-count" class="px-2 py-0.5 rounded-full bg-white/[0.06] text-[11px] text-slate-300 tabular-nums">0 筆</span>
+                <div class="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-white/10 ml-1" role="group" aria-label="期權鏈快速切換">
+                  <button type="button" id="btn-chain-quick-put" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all">Put (SP)</button>
+                  <button type="button" id="btn-chain-quick-call" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-amber-200 transition-all">Call (CC)</button>
+                </div>
               </div>
               <div class="text-[11px] text-slate-400">點擊任一列即可拆解並一鍵帶入風控或計算機</div>
             </div>
@@ -2161,17 +2196,20 @@
         const fx = sanitizeNumber(trade.fx, 0.01, 7.78);
         const nav = sanitizeNumber(account.nav, 1, 2000000);
 
-        // OTM Cushion
-        const otmUsd = spot - strike;
+        const isCC = trade.strategy === 'covered_call';
+
+        // OTM Cushion (SP: Spot - Strike; CC: Strike - Spot)
+        const otmUsd = isCC ? (strike - spot) : (spot - strike);
         const otmPct = safeDiv(otmUsd, spot, 0) * 100;
 
-        // Expected Move
+        // Expected Move (SP safe: Strike <= Spot - EM; CC safe: Strike >= Spot + EM)
         const emData = calculateExpectedMove(spot, trade.iv, trade.dte);
-        const strikeOutsideEM = strike <= emData.lowerBound;
+        const strikeOutsideEM = isCC ? (strike >= emData.upperBound) : (strike <= emData.lowerBound);
         const otmToEmRatio = safeDiv(otmUsd, emData.em, 0);
 
-        // Notional Exposure (HK$)
-        const notionalHkd = strike * 100 * contracts * fx;
+        // Notional Exposure (SP: Strike*100*Qty*FX; CC: underlying stock Spot*100*Qty*FX)
+        const notionalBaseUsd = isCC ? spot : strike;
+        const notionalHkd = notionalBaseUsd * 100 * contracts * fx;
         const notionalPctNav = safeDiv(notionalHkd, nav, 0) * 100;
 
         // Concentration Limit
@@ -2188,6 +2226,7 @@
         const bpCur = sanitizeNumber(account.bpCurPct, 0, 0);
 
         return {
+          isCC,
           otmUsd,
           otmPct,
           emData,
@@ -2273,7 +2312,7 @@
           {
             id: 1,
             code: 'G1',
-            title: '接貨上限控管',
+            title: metrics.isCC ? '正股持倉曝險控管' : '接貨上限控管',
             type: 'AUTO',
             pass: g1Pass,
             shortFail: metrics.notionalPctNav > singleCap ? `G1 單股曝險 ${metrics.notionalPctNav.toFixed(1)}% > ${singleCap}%` : `G1 同類敞口 ${metrics.totalSectorPct.toFixed(1)}% > ${sectorCap}%`,
@@ -2357,7 +2396,7 @@
           {
             id: 10,
             code: 'G10',
-            title: '宏觀體制與接貨意願',
+            title: metrics.isCC ? '宏觀體制與行權交割意願' : '宏觀體制與接貨意願',
             type: 'AUTO',
             pass: g10Pass,
             shortFail: regime === 'RED' ? 'G10 大市紅燈禁開倉' : `G10 7座大山 ${mountainsDone}/7 (<5)`,
@@ -2798,7 +2837,13 @@
       const step = spot > 250 ? 5 : spot > 50 ? 1 : 0.5;
       const snapToStep = v => Math.max(step, Math.floor(v / step) * step);
 
-      const configs = [
+      const isCC = trade.strategy === 'covered_call';
+      const snapUp = v => Math.max(step, Math.ceil(v / step) * step);
+      const configs = isCC ? [
+        { id: 'conservative', label: '極致保守 CC', badge: 'Δ ~0.12', dte: 42, sigmaMult: 1.25, yieldFactor: 0.72, desc: '不易被行權賣飛' },
+        { id: 'balanced',     label: '標準平衡 CC', badge: 'Δ ~0.18 · 推薦', dte: 35, sigmaMult: 1.00, yieldFactor: 1.00, desc: '收租與上漲兼顧' },
+        { id: 'income',       label: '積極收租 CC', badge: 'Δ ~0.25', dte: 30, sigmaMult: 0.75, yieldFactor: 1.35, desc: '權利金收益最高' }
+      ] : [
         { id: 'conservative', label: '極致保守', badge: 'Δ ~0.10', dte: 42, sigmaMult: 1.25, yieldFactor: 0.72, desc: '深價外高勝率' },
         { id: 'balanced',     label: '標準平衡', badge: 'Δ ~0.13 · 推薦', dte: 35, sigmaMult: 1.05, yieldFactor: 1.00, desc: 'POC v3.5 黃金區間' },
         { id: 'income',       label: '積極收租', badge: 'Δ ~0.16', dte: 30, sigmaMult: 0.85, yieldFactor: 1.32, desc: '權利金收益較高' }
@@ -2806,15 +2851,16 @@
 
       return configs.map(cfg => {
         const em = spot * (iv / 100) * Math.sqrt(cfg.dte / 365);
-        const strike = snapToStep(Math.max(step, spot - em * cfg.sigmaMult));
+        const strike = isCC ? snapUp(spot + em * cfg.sigmaMult) : snapToStep(Math.max(step, spot - em * cfg.sigmaMult));
         const baseCredit = Math.max(0.20, spot * (iv / 100) * Math.sqrt(cfg.dte / 365) * 0.145 * cfg.yieldFactor);
         const credit = Number(baseCredit.toFixed(2));
         const halfSpread = Number(Math.max(0.01, Math.min(credit * 0.032, Math.max(0.01, credit * 0.038))).toFixed(2));
         const bid = Number(Math.max(0.05, credit - halfSpread).toFixed(2));
         const ask = Number((credit + halfSpread).toFixed(2));
-        const annYield = RiskEngine.safeDiv(credit, strike, 0) * RiskEngine.safeDiv(365, cfg.dte, 0) * 100;
-        const notionalPct = RiskEngine.safeDiv(strike * 100 * contracts * fx, nav, 0) * 100;
-        return { ...cfg, strike, credit, bid, ask, annYield, notionalPct };
+        const denom = isCC ? spot : strike;
+        const annYield = RiskEngine.safeDiv(credit, denom, 0) * RiskEngine.safeDiv(365, cfg.dte, 0) * 100;
+        const notionalPct = RiskEngine.safeDiv(denom * 100 * contracts * fx, nav, 0) * 100;
+        return { ...cfg, isCC, strike, credit, bid, ask, annYield, notionalPct };
       });
     }
 
@@ -2854,6 +2900,7 @@
         fundamentalTech: false
       },
       trade: {
+        strategy: 'short_put',
         ticker: 'MSFT',
         assetClass: 'stock',
         spot: 428.50,
@@ -3078,9 +3125,15 @@
       const scorePill = document.getElementById('verdict-score-pill');
       const tickerPill = document.getElementById('verdict-ticker-pill');
       const summary = document.getElementById('verdict-summary');
+      const quickSignBtn = document.getElementById('btn-quick-sign-all');
+      if (quickSignBtn) {
+        const needsManual = !state.manualChecks.earningsClear || !state.manualChecks.fundamentalTech;
+        quickSignBtn.classList.toggle('hidden', !needsManual);
+      }
       const failsContainer = document.getElementById('verdict-fails-container');
 
-      tickerPill.textContent = `${(state.trade.ticker || '—').toUpperCase()} $${RiskEngine.sanitizeNumber(state.trade.strike, 0, 0).toFixed(1)}P · ${RiskEngine.sanitizeNumber(state.trade.dte, 0, 0)} DTE`;
+      const optSuffix = state.trade.strategy === 'covered_call' ? 'C · CC' : 'P · SP';
+      tickerPill.textContent = `${(state.trade.ticker || '—').toUpperCase()} $${RiskEngine.sanitizeNumber(state.trade.strike, 0, 0).toFixed(1)}${optSuffix} · ${RiskEngine.sanitizeNumber(state.trade.dte, 0, 0)} DTE`;
       scorePill.textContent = `${res.passedCount} / ${res.totalGates} 關通過`;
 
       const segEl = document.getElementById('verdict-segments');
@@ -3142,6 +3195,23 @@
         snapFx.className = regimeCls;
       }
 
+      const isCC = state.trade.strategy === 'covered_call';
+      const spBtn = document.getElementById('btn-risk-strat-sp');
+      const ccBtn = document.getElementById('btn-risk-strat-cc');
+      if (spBtn && ccBtn) {
+        spBtn.className = !isCC
+          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all'
+          : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-emerald-200 transition-all';
+        ccBtn.className = isCC
+          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/25 text-amber-200 transition-all'
+          : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-amber-200 transition-all';
+      }
+      const step2Lbl = document.getElementById('step2-strategy-label');
+      if (step2Lbl) {
+        step2Lbl.textContent = isCC
+          ? '步驟 2：單擊選擇自動推薦 Covered Call 備兌合約方案（免手動填寫）'
+          : '步驟 2：單擊選擇自動推薦 Short Put 賣沽合約方案（免手動填寫）';
+      }
       const qtyValEl = document.getElementById('stepper-qty-val');
       if (qtyValEl) {
         qtyValEl.textContent = `${Math.max(1, Math.floor(RiskEngine.sanitizeNumber(state.trade.contracts, 1, 1)))} 張`;
@@ -3169,7 +3239,7 @@
               </div>
               <div class="flex items-baseline justify-between tabular-nums">
                 <div>
-                  <span class="text-base font-bold text-white">$${t.strike.toFixed(1)}P</span>
+                  <span class="text-base font-bold text-white">$${t.strike.toFixed(1)}${t.isCC ? 'C' : 'P'}</span>
                   <span class="text-[11px] text-slate-400 ml-1">${t.dte}D</span>
                 </div>
                 <span class="text-sm font-semibold text-emerald-300">+$${t.credit.toFixed(2)}</span>
@@ -3200,8 +3270,14 @@
       const tag = document.getElementById('em-strike-tag');
       tag.textContent = `Strike $${strike.toFixed(1)}`;
 
+      const safeLeft = document.getElementById('em-safe-left');
+      const safeRight = document.getElementById('em-safe-right');
+      if (safeLeft && safeRight) {
+        safeLeft.style.opacity = m.isCC ? '0' : '1';
+        safeRight.style.opacity = m.isCC ? '1' : '0';
+      }
       if (m.strikeOutsideEM) {
-        pill.textContent = '安全區間外 (Strike ≤ Spot − EM)';
+        pill.textContent = m.isCC ? '安全區間外 (Strike ≥ Spot + EM)' : '安全區間外 (Strike ≤ Spot − EM)';
         pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
         tag.className = 'tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 shadow';
       } else {
@@ -3222,6 +3298,10 @@
 
     function renderRiskBentoCards(m) {
       // 1. OTM Cushion
+      const otmFormula = document.getElementById('kpi-otm-formula');
+      if (otmFormula) otmFormula.textContent = m.isCC ? '公式：(Strike − Spot) / Spot' : '公式：(Spot − Strike) / Spot';
+      const notionalTitle = document.getElementById('kpi-notional-title');
+      if (notionalTitle) notionalTitle.textContent = m.isCC ? '正股持倉名義曝險 (CC)' : '名義接貨曝險 (SP)';
       document.getElementById('kpi-otm-pct').textContent = `${m.otmPct.toFixed(2)}%`;
       document.getElementById('kpi-otm-usd').textContent = `$${m.otmUsd.toFixed(2)}`;
       document.getElementById('kpi-otm-vs-em').textContent = `${m.otmToEmRatio.toFixed(2)}× EM`;
@@ -3763,6 +3843,7 @@
 
     function applyRejectPreset() {
       state.trade = {
+        strategy: 'short_put',
         ticker: 'MSFT',
         assetClass: 'stock',
         spot: 428.50,
@@ -3787,6 +3868,7 @@
 
     function applyPassPreset() {
       state.trade = {
+        strategy: 'short_put',
         ticker: 'CIBR',
         assetClass: 'etf',
         spot: 64.80,
@@ -3930,6 +4012,7 @@
         if (!snap) return;
 
         state.trade = {
+          strategy: state.trade.strategy || 'short_put',
           ticker: snap.ticker,
           assetClass: snap.assetClass,
           spot: snap.spot,
@@ -3954,7 +4037,8 @@
             state.trade.bid = bal.bid;
             state.trade.ask = bal.ask;
             const capHkd = RiskEngine.sanitizeNumber(state.account.nav, 10000, 2000000) * (RiskEngine.sanitizeNumber(state.account.singleCapPct, 1, 6) / 100);
-            const oneHkd = bal.strike * 100 * RiskEngine.sanitizeNumber(state.trade.fx, 0.01, 7.78);
+            const unitPrice = state.trade.strategy === 'covered_call' ? state.trade.spot : bal.strike;
+            const oneHkd = unitPrice * 100 * RiskEngine.sanitizeNumber(state.trade.fx, 0.01, 7.78);
             state.trade.contracts = Math.max(1, Math.min(3, Math.floor(RiskEngine.safeDiv(capHkd, oneHkd, 1))));
           }
         } else {
@@ -3996,6 +4080,60 @@
         document.getElementById('strategy-cards-wrap').classList.toggle('hidden', !isAuto);
         document.getElementById('quick-manual-fields').classList.toggle('hidden', isAuto);
       };
+      const setRiskStrategy = strat => {
+        state.trade.strategy = strat;
+        const tiers = generateStrategyTiers(state.trade, state.account);
+        const bal = tiers.find(t => t.id === 'balanced');
+        if (bal) {
+          state.selectedTier = 'balanced';
+          state.trade.strike = bal.strike;
+          state.trade.dte = bal.dte;
+          state.trade.credit = bal.credit;
+          state.trade.bid = bal.bid;
+          state.trade.ask = bal.ask;
+        }
+        syncInputsFromState();
+        renderAll();
+        showToast(`已切換為 ${strat === 'covered_call' ? 'Covered Call（備兌認購）' : 'Short Put（賣出認沽）'} 風控試算`, 'emerald');
+      };
+      document.getElementById('btn-risk-strat-sp').addEventListener('click', () => setRiskStrategy('short_put'));
+      document.getElementById('btn-risk-strat-cc').addEventListener('click', () => setRiskStrategy('covered_call'));
+      const quickSignAllBtn = document.getElementById('btn-quick-sign-all');
+      if (quickSignAllBtn) {
+        quickSignAllBtn.addEventListener('click', () => {
+          state.manualChecks.earningsClear = true;
+          state.manualChecks.fundamentalTech = true;
+          renderAll();
+          showToast('已完成 G7 財報排雷 & G8 基本面人工核簽', 'emerald');
+        });
+      }
+      const jumpToChainBtn = document.getElementById('btn-jump-to-chain');
+      if (jumpToChainBtn) {
+        jumpToChainBtn.addEventListener('click', () => {
+          const sym = (state.trade.ticker || 'AAPL').toUpperCase();
+          const wantType = state.trade.strategy === 'covered_call' ? 'C' : 'P';
+          switchView('futu');
+          if (typeof FutuModule !== 'undefined' && FutuModule.openChainFor) {
+            FutuModule.openChainFor(sym, wantType);
+          }
+        });
+      }
+      // Global Keyboard Shortcuts: '/' focuses search, 'Escape' closes modals/drawers
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          ['api-hub-modal', 'watchlist-modal', 'confirm-modal', 'emergency-drawer'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+          });
+          return;
+        }
+        if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          const targetId = state.view === 'futu' ? 'opt-symbol-input' : 'inp-quick-ticker';
+          const inp = document.getElementById(targetId);
+          if (inp) { inp.focus(); inp.select(); }
+        }
+      });
       document.getElementById('btn-mode-auto').addEventListener('click', () => setInputMode('auto'));
       document.getElementById('btn-mode-manual').addEventListener('click', () => setInputMode('manual'));
 
@@ -4053,7 +4191,7 @@
         state.trade.ask = chosen.ask;
         syncInputsFromState();
         renderAll();
-        showToast(`已套用「${chosen.label}」方案：$${chosen.strike}P · ${chosen.dte} DTE`, 'emerald');
+        showToast(`已套用「${chosen.label}」方案：$${chosen.strike}${state.trade.strategy === 'covered_call' ? 'C' : 'P'} · ${chosen.dte} DTE`, 'emerald');
       });
 
       // Tactile Quantity Stepper
@@ -4069,7 +4207,8 @@
       });
       document.getElementById('btn-qty-safe').addEventListener('click', () => {
         const capHkd = RiskEngine.sanitizeNumber(state.account.nav, 10000, 2000000) * (RiskEngine.sanitizeNumber(state.account.singleCapPct, 1, 6) / 100);
-        const oneHkd = RiskEngine.sanitizeNumber(state.trade.strike, 1, 100) * 100 * RiskEngine.sanitizeNumber(state.trade.fx, 0.01, 7.78);
+        const basePrice = state.trade.strategy === 'covered_call' ? state.trade.spot : state.trade.strike;
+        const oneHkd = RiskEngine.sanitizeNumber(basePrice, 1, 100) * 100 * RiskEngine.sanitizeNumber(state.trade.fx, 0.01, 7.78);
         const safe = Math.max(1, Math.floor(RiskEngine.safeDiv(capHkd, oneHkd, 1)));
         state.trade.contracts = safe;
         syncInputsFromState();
@@ -4177,7 +4316,9 @@
       // Copy Bracket Blueprint
       document.getElementById('btn-copy-blueprint').addEventListener('click', () => {
         const bp = RiskEngine.calculateBracketOrder(state.trade, state.account);
-        const text = `[POC v3.5 Bracket] ${state.trade.ticker.toUpperCase()} $${state.trade.strike}P (${state.trade.dte} DTE × ${state.trade.contracts}張) | Mid: $${state.trade.credit} | GTC 止盈(50%-65%): $${bp.buyback65.toFixed(2)}-$${bp.buyback50.toFixed(2)} | 硬止蝕(0.2% NAV): $${bp.stopPriceUsd.toFixed(2)} (或 Δ≥0.35)`;
+        const optTag = state.trade.strategy === 'covered_call' ? 'C' : 'P';
+        const stratTag = state.trade.strategy === 'covered_call' ? 'CC' : 'SP';
+        const text = `[POC v3.5 Bracket · ${stratTag}] ${state.trade.ticker.toUpperCase()} $${state.trade.strike}${optTag} (${state.trade.dte} DTE × ${state.trade.contracts}張) | Mid: $${state.trade.credit} | GTC 止盈(50%-65%): $${bp.buyback65.toFixed(2)}-$${bp.buyback50.toFixed(2)} | 硬止蝕(0.2% NAV): $${bp.stopPriceUsd.toFixed(2)} (或 Δ≥0.35)`;
         copyTextSafe(text);
       });
 
@@ -4278,6 +4419,7 @@
         const c = TOP5_CANDIDATES.find(x => x.ticker === ticker);
         if (!c) return;
         state.trade = {
+          strategy: 'short_put',
           ticker: c.ticker,
           assetClass: c.assetClass,
           spot: c.spot,
@@ -5086,13 +5228,13 @@
 
       function loadFromRisk(trade) {
         switchSubMode('calc');
-        setStrategy('short_put');
+        setStrategy(trade.strategy === 'covered_call' ? 'covered_call' : 'short_put');
         document.getElementById('f-spot').value = RiskEngine.sanitizeNumber(trade.spot, 0.01, 100).toFixed(2);
         document.getElementById('f-strike').value = RiskEngine.sanitizeNumber(trade.strike, 0.01, 90).toFixed(2);
         document.getElementById('f-premium').value = RiskEngine.sanitizeNumber(trade.credit, 0.01, 1).toFixed(2);
         document.getElementById('f-dte').value = Math.max(1, Math.round(RiskEngine.sanitizeNumber(trade.dte, 1, 35)));
         document.getElementById('f-contracts').value = Math.max(1, Math.round(RiskEngine.sanitizeNumber(trade.contracts, 1, 1)));
-        document.getElementById('futu-contract-tag').textContent = `${(trade.ticker || 'SP').toUpperCase()} $${trade.strike}P (來自風控)`;
+        document.getElementById('futu-contract-tag').textContent = `${(trade.ticker || 'SP').toUpperCase()} $${trade.strike}${trade.strategy === 'covered_call' ? 'C' : 'P'} (來自風控)`;
         updateFutuCalculator();
         showToast(`已將 ${(trade.ticker || '合約').toUpperCase()} 帶入富途現金寶年化試算`, 'emerald');
       }
@@ -5199,6 +5341,7 @@
           const halfSpread = Number(Math.max(0.01, prem * 0.025).toFixed(2));
 
           state.trade = {
+            strategy: fState.strategy === 'covered_call' ? 'covered_call' : 'short_put',
             ticker: sym,
             assetClass: ETF_SET.has(sym) ? 'etf' : 'stock',
             spot, strike, credit: prem,
@@ -5211,7 +5354,7 @@
           state.selectedTier = 'custom';
           syncInputsFromState();
           switchView('risk');
-          showToast(`已將 ${sym} $${strike}P 帶入 POC v3.5 開倉風控審批`, 'emerald');
+          showToast(`已將 ${sym} $${strike}${fState.strategy === 'covered_call' ? 'C (Covered Call)' : 'P (Short Put)'} 帶入 POC v3.5 開倉風控審批`, 'emerald');
         });
 
         // Basic Calculator Inputs
@@ -5256,9 +5399,37 @@
           fetchOptionsForSymbol(fState.symbol);
         });
         document.getElementById('opt-exp-select').addEventListener('change', (e) => handleExpirationChange(e.target.value));
+        const syncChainTypePills = (type) => {
+          const isCall = type === 'C';
+          const pBtn = document.getElementById('btn-chain-quick-put');
+          const cBtn = document.getElementById('btn-chain-quick-call');
+          if (pBtn && cBtn) {
+            pBtn.className = !isCall
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-emerald-200 transition-all';
+            cBtn.className = isCall
+              ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/25 text-amber-200 transition-all'
+              : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-amber-200 transition-all';
+          }
+        };
         document.getElementById('opt-type-select').addEventListener('change', (e) => {
           fState.optionType = e.target.value;
           fState.selectedOptionKey = null;
+          syncChainTypePills(fState.optionType);
+          renderOptionsTable();
+        });
+        document.getElementById('btn-chain-quick-put')?.addEventListener('click', () => {
+          fState.optionType = 'P';
+          fState.selectedOptionKey = null;
+          document.getElementById('opt-type-select').value = 'P';
+          syncChainTypePills('P');
+          renderOptionsTable();
+        });
+        document.getElementById('btn-chain-quick-call')?.addEventListener('click', () => {
+          fState.optionType = 'C';
+          fState.selectedOptionKey = null;
+          document.getElementById('opt-type-select').value = 'C';
+          syncChainTypePills('C');
           renderOptionsTable();
         });
         document.getElementById('opt-price-basis').addEventListener('change', (e) => {
@@ -5299,28 +5470,54 @@
           showToast(`已將 ${p.symbol} $${p.strike} 帶入富途年化計算機`, 'emerald');
         });
 
-        // Cross-Tab Bridge: Live Options Chain -> POC v3.5 10-Gate Compliance Engine!
+        // Cross-Tab Bridge: Live Options Chain -> POC v3.5 10-Gate Compliance Engine (Supports SP & CC!)
         document.getElementById('btn-send-chain-to-risk').addEventListener('click', () => {
           const raw = document.getElementById('btn-send-chain-to-risk').dataset.payload;
-          if (!raw) return;
-          const p = JSON.parse(raw);
+          if (!raw) {
+            showToast('請先在左側期權鏈點選一筆有效合約', 'rose');
+            return;
+          }
+          let p;
+          try { p = JSON.parse(raw); } catch (e) { showToast('合約資料格式異常，請重新點選', 'rose'); return; }
+
+          const sym = String(p.symbol || 'AAPL').trim().toUpperCase();
+          const strat = p.strategy === 'covered_call' ? 'covered_call' : 'short_put';
+          const spot = RiskEngine.sanitizeNumber(p.spot, 0.01, 100);
+          const strike = RiskEngine.sanitizeNumber(p.strike, 0.01, 100);
+          const prem = RiskEngine.sanitizeNumber(p.premium, 0.01, 1);
+          const rawBid = RiskEngine.sanitizeNumber(p.bid, 0, 0);
+          const rawAsk = RiskEngine.sanitizeNumber(p.ask, 0, 0);
+          const validQuote = rawBid > 0 && rawAsk >= rawBid;
+          const halfSp = Number(Math.max(0.01, prem * 0.025).toFixed(2));
+          const bid = validQuote ? rawBid : Number(Math.max(0.01, prem - halfSp).toFixed(2));
+          const ask = validQuote ? rawAsk : Number((prem + halfSp).toFixed(2));
+          const dte = Math.max(1, Math.round(RiskEngine.sanitizeNumber(p.dte, 1, 30)));
+          const iv = RiskEngine.sanitizeNumber(p.ivPct, 1, 25);
+
           state.trade = {
-            ticker: p.symbol,
-            assetClass: ETF_SET.has(p.symbol) ? 'etf' : 'stock',
-            spot: Number(p.spot.toFixed(2)),
-            strike: Number(p.strike.toFixed(2)),
-            credit: Number(p.premium.toFixed(2)),
-            bid: Number((p.bid || p.premium).toFixed(2)),
-            ask: Number((p.ask || p.premium).toFixed(2)),
+            strategy: strat,
+            ticker: sym,
+            assetClass: ETF_SET.has(sym) ? 'etf' : 'stock',
+            spot: Number(spot.toFixed(2)),
+            strike: Number(strike.toFixed(2)),
+            credit: Number(prem.toFixed(2)),
+            bid: Number(bid.toFixed(2)),
+            ask: Number(ask.toFixed(2)),
             contracts: 1,
-            dte: p.dte,
-            iv: p.ivPct || 25.0,
+            dte,
+            iv: Number(iv.toFixed(1)),
             fx: state.trade.fx
           };
           state.selectedTier = 'custom';
+          const tsEl = document.getElementById('auto-quote-timestamp');
+          if (tsEl) tsEl.textContent = `來自實時期權鏈 · ${sym} ${p.exp || ''}`;
+          const badgeEl = document.getElementById('quote-source-badge');
+          if (badgeEl) badgeEl.textContent = `已帶入 ${sym} ${strat === 'covered_call' ? 'CC' : 'SP'} 合約`;
+
           syncInputsFromState();
           switchView('risk');
-          showToast(`已將實時期權鏈 ${p.symbol} $${p.strike}P 帶入 POC v3.5 開倉風控`, 'emerald');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`已將 ${sym} $${strike.toFixed(1)}${strat === 'covered_call' ? 'C (Covered Call)' : 'P (Short Put)'} 帶入 10 關風控審批`, 'emerald');
         });
 
         updateFutuCalculator();
@@ -5332,7 +5529,29 @@
         else if (fState.subMode === 'basic') updateBasicCalculator();
       }
 
-      return { init, onActivate, loadFromRisk, reloadChain: () => fetchOptionsForSymbol(fState.symbol) };
+      function openChainFor(symbol, optType = 'P') {
+        fState.optionType = optType === 'C' ? 'C' : 'P';
+        fState.selectedOptionKey = null;
+        const sel = document.getElementById('opt-type-select');
+        if (sel) sel.value = fState.optionType;
+        const pBtn = document.getElementById('btn-chain-quick-put');
+        const cBtn = document.getElementById('btn-chain-quick-call');
+        if (pBtn && cBtn) {
+          pBtn.className = fState.optionType === 'P'
+            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all'
+            : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-emerald-200 transition-all';
+          cBtn.className = fState.optionType === 'C'
+            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/25 text-amber-200 transition-all'
+            : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-slate-400 hover:text-amber-200 transition-all';
+        }
+        const symInp = document.getElementById('opt-symbol-input');
+        if (symInp && symbol) symInp.value = symbol.toUpperCase();
+        fState.optLoadedOnce = true;
+        switchSubMode('chain');
+        fetchOptionsForSymbol(symbol || fState.symbol);
+      }
+
+      return { init, onActivate, loadFromRisk, openChainFor, reloadChain: () => fetchOptionsForSymbol(fState.symbol) };
     })();
 
     /* =========================================================================
