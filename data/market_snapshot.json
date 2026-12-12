@@ -1,51 +1,51 @@
 {
-  "updated_at": "2026-12-11T14:30:00+08:00",
-  "source": "Muse Live Agent (2026/12/10 收盤基準)",
+  "updated_at": "2026-12-12T05:14:38+08:00",
+  "source": "Muse Live Agent (2026/12/11 收盤後15分鐘)",
   "regime": "AMBER",
   "macro": {
     "vix": {
-      "price": 21.67,
-      "chgPct": 2.15
+      "price": 23.11,
+      "chgPct": -11.89
     },
     "us10y": {
-      "yield": 5.02
+      "yield": 4.88
     },
     "spy": {
-      "price": 703.5,
-      "chgPct": -2.93
+      "price": 705.29,
+      "chgPct": 0.25
     },
     "qqq": {
-      "price": 632.6,
-      "chgPct": -3.27
+      "price": 640.57,
+      "chgPct": 1.26
     }
   },
   "quotes": {
     "QQQ": {
-      "spot": 632.6,
+      "spot": 640.57,
       "iv": 21.5
     },
     "SPY": {
-      "spot": 703.5,
+      "spot": 705.29,
       "iv": 17.8
     },
     "QQQM": {
-      "spot": 260.51,
+      "spot": 263.72,
       "iv": 22.0
     },
     "NVDA": {
-      "spot": 125.57,
+      "spot": 127.39,
       "iv": 52.0
     },
     "AAPL": {
-      "spot": 341.4,
+      "spot": 338.65,
       "iv": 26.0
     },
     "MSFT": {
-      "spot": 455.69,
+      "spot": 439.91,
       "iv": 24.5
     },
     "TSLA": {
-      "spot": 347.87,
+      "spot": 349.12,
       "iv": 56.0
     }
   }

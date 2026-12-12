@@ -1738,10 +1738,17 @@
               <span id="opt-quote-price" class="text-2xl font-bold tabular-nums text-amber-300">$341.43</span>
               <span id="opt-quote-change" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/[0.07] text-slate-300 tabular-nums">--</span>
             </div>
-            <span id="opt-data-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 breathing-dot"></span>
-              <span id="opt-data-badge-text">準備連線實時行情...</span>
-            </span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="opt-data-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 breathing-dot"></span>
+                <span id="opt-data-badge-text">準備連線行情...</span>
+              </span>
+              <span id="opt-ws-status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] text-slate-400 border border-white/10" title="填入 Finnhub 免費 Key 後，正股價會以 WebSocket 實時串流">Finnhub WS 未連線</span>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] text-slate-300 border border-white/10 cursor-pointer" title="交易時段（美東平日 09:30-16:00）自動刷新：正股 15 秒、期權鏈 60 秒；手動重新開啟可於非交易時段刷新">
+                <input id="opt-auto-refresh" type="checkbox" checked class="accent-emerald-400" />
+                <span id="opt-auto-refresh-status">自動刷新：開（交易時段）</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -2618,14 +2625,15 @@
        ========================================================================= */
     const ApiService = (() => {
       const STORAGE_KEY = 'poc_v35_api_config_v1';
-      const CACHE_TTL_MS = 30000;
+      const CACHE_TTL_MS = 15000; // quote cache 15s
       const cache = new Map();
+      const inFlight = new Map(); // in-flight dedupe: same symbol/provider shares one request
 
       const PROVIDERS = {
         free_auto: {
           name: '免費免金鑰混合源',
           short: '免費免金鑰',
-          keyLabel: '免填 API 金鑰（自動整合 Yahoo / MarketData 公開端點；可選填 MarketData Token 解鎖全美股期權鏈）',
+          keyLabel: '免填 API 金鑰（CBOE 期權鏈約15分鐘延遲優先，失敗降級 Yahoo / MarketData 公開端點；可選填 MarketData Token / Finnhub Key 提升即時性）',
           signupUrl: 'https://www.marketdata.app/pricing/',
           supportsOptions: true,
           requiresKeyForAll: false
@@ -2701,6 +2709,7 @@
         if (PROVIDERS[nextProvider]) config.provider = nextProvider;
         if (nextKeys) config.keys = { ...config.keys, ...nextKeys };
         cache.clear();
+        inFlight.clear();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
           localStorage.setItem('futu_calc_md_token', config.keys.marketdata || '');
@@ -2724,8 +2733,8 @@
         }
       }
 
-      async function fetchJson(url, options = {}) {
-        const resp = await fetchWithTimeout(url, options);
+      async function fetchJson(url, options = {}, timeoutMs = 7500) {
+        const resp = await fetchWithTimeout(url, options, timeoutMs);
         if (!resp.ok && resp.status !== 203) {
           const msg = resp.status === 401 || resp.status === 403
             ? `HTTP ${resp.status} 金鑰無效或無權限`
@@ -2738,6 +2747,16 @@
       }
 
       async function fetchStockQuote(rawSym, overrideProvider = null, overrideKey = null) {
+        const sym0 = String(rawSym || '').trim().toUpperCase();
+        const dedupeKey = `q:${overrideProvider || config.provider}:${sym0}:${overrideProvider ? 'test' : 'live'}`;
+        if (inFlight.has(dedupeKey)) return inFlight.get(dedupeKey);
+        const promise = fetchStockQuoteInner(rawSym, overrideProvider, overrideKey)
+          .finally(() => { if (inFlight.get(dedupeKey) === promise) inFlight.delete(dedupeKey); });
+        inFlight.set(dedupeKey, promise);
+        return promise;
+      }
+
+      async function fetchStockQuoteInner(rawSym, overrideProvider = null, overrideKey = null) {
         const sym = String(rawSym || '').trim().toUpperCase();
         const provider = overrideProvider || config.provider;
         const key = overrideKey !== null ? overrideKey : (config.keys[provider] || '');
@@ -2773,23 +2792,21 @@
               `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
               `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl2)}`
             ];
-            let lastErr = null;
-            for (const gw of gateways) {
-              try {
-                const j = await fetchJson(gw);
+            // Parallel race across CORS gateways: first success wins, 5s timeout each.
+            // Note: public proxies see the request; never send API keys through them (keyless Yahoo only).
+            try {
+              data = await Promise.any(gateways.map(async (gw) => {
+                const j = await fetchJson(gw, {}, 5000);
                 const meta = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta;
                 const price = meta ? Number(meta.regularMarketPrice || meta.previousClose || 0) : 0;
                 const prev = meta ? Number(meta.chartPreviousClose || meta.previousClose || price) : price;
-                if (price > 0) {
-                  const changePct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
-                  data = { symbol: sym, price, changePct, provider: 'free_auto', providerName: '免費公開源 (Yahoo)', latencyMs: Math.round(performance.now() - t0) };
-                  break;
-                }
-              } catch (e) {
-                lastErr = e;
-              }
+                if (!(price > 0)) throw new Error('Yahoo gateway returned no price');
+                const changePct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+                return { symbol: sym, price, changePct, provider: 'free_auto', providerName: '免費公開源 (Yahoo)', latencyMs: Math.round(performance.now() - t0) };
+              }));
+            } catch (_) {
+              throw new Error('免費公開源暫時無回應，請稍後再試或切換備用 API');
             }
-            if (!data) throw (lastErr || new Error('免費公開源暫時無回應，請稍後再試或切換備用 API'));
           }
         } else if (provider === 'marketdata') {
           const headers = key ? { Authorization: `Bearer ${key}` } : {};
@@ -2825,13 +2842,63 @@
         return data;
       }
 
+      // CBOE delayed quotes: keyless, ~15 min delayed, full chain in one response.
+      // Browser may succeed where server-side fetch is blocked; caller must degrade gracefully.
+      async function fetchCboeOptionsChain(rawSym) {
+        const sym = String(rawSym || '').trim().toUpperCase();
+        if (!sym) throw new Error('No symbol');
+        const url = `https://cdn.cboe.com/api/global/delayed_quotes/options/${encodeURIComponent(sym)}.json`;
+        const j = await fetchJson(url, {}, 8000);
+        const d = (j && (j.data || j)) || {};
+        const rawOpts = Array.isArray(d.options) ? d.options : [];
+        if (!rawOpts.length) throw new Error('CBOE chain empty');
+        const occRe = /^([A-Z][A-Z0-9.]*?)(\d{6})([CP])(\d{8})$/;
+        const todayUtc = (() => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); })();
+        const options = [];
+        const expSet = new Set();
+        for (const o of rawOpts) {
+          const occ = String(o.option || o.symbol || o.occ || '').trim().toUpperCase();
+          const m = occ.match(occRe);
+          if (!m) continue;
+          const exp = `20${m[2].slice(0, 2)}-${m[2].slice(2, 4)}-${m[2].slice(4, 6)}`;
+          const expUtc = Date.UTC(Number(exp.slice(0, 4)), Number(exp.slice(5, 7)) - 1, Number(exp.slice(8, 10)));
+          const dte = Math.round((expUtc - todayUtc) / 86400000);
+          if (dte < 0) continue;
+          const strike = Number(m[4]) / 1000;
+          const bid = Number(o.bid) || 0;
+          const ask = Number(o.ask) || 0;
+          const last = Number(o.last_trade_price ?? o.last ?? o.close) || 0;
+          const mid = bid > 0 && ask > 0 ? Number(((bid + ask) / 2).toFixed(2)) : (last || bid || ask);
+          let iv = Number(o.iv) || 0;
+          if (iv > 3) iv = iv / 100; // tolerate percent-form IV
+          expSet.add(exp);
+          options.push({
+            key: occ, occ, exp, dte: Math.max(1, dte), type: m[3], strike, bid, ask, last, mid,
+            iv, delta: Number(o.delta) || 0,
+            volume: o.volume != null ? Number(o.volume) : null,
+            oi: o.open_interest != null ? Number(o.open_interest) : (o.openInterest != null ? Number(o.openInterest) : null)
+          });
+        }
+        if (!options.length) throw new Error('CBOE chain unparsable');
+        const spot = Number(d.current_price ?? d.close ?? d.last ?? 0) || 0;
+        const prevClose = Number(d.prev_day_close ?? d.previous_close ?? 0) || 0;
+        const changePct = spot > 0 && prevClose > 0 ? ((spot - prevClose) / prevClose) * 100
+          : (Number(d.price_change_percent) || 0);
+        return {
+          symbol: sym, spot, prevClose, changePct,
+          expirations: [...expSet].sort(), options,
+          timestamp: d.timestamp || d.last_trade_time || null,
+          delayLabel: '約15分鐘延遲'
+        };
+      }
+
       async function fetchMarketDataJson(path) {
         const key = config.keys.marketdata || '';
         const headers = key ? { Authorization: `Bearer ${key}` } : {};
         return await fetchJson(`https://api.marketdata.app/v1${path}`, { headers });
       }
 
-      return { PROVIDERS, getConfig, saveConfig, fetchStockQuote, fetchMarketDataJson };
+      return { PROVIDERS, getConfig, saveConfig, fetchStockQuote, fetchMarketDataJson, fetchCboeOptionsChain };
     })();
 
     const MARKET_QUOTES_DB = {
@@ -4724,7 +4791,17 @@
         sortAsc: false,
         selectedOptionKey: null,
         optLoadedOnce: false,
-        mdToken: getSavedToken()
+        mdToken: getSavedToken(),
+        prevClose: 0,
+        chainUpdatedTs: 0,
+        spotUpdatedTs: 0,
+        badgeBaseText: '',
+        badgeBaseClass: '',
+        chainFetching: false,
+        autoRefresh: true,
+        autoRefreshManual: false,
+        wsConnected: false,
+        wsLastTradeTs: 0
       };
 
       function fmtMoney(val, decimals = 2) {
@@ -4930,6 +5007,176 @@
         return { expirations: uniqueExps, options };
       }
 
+
+      function nowTimeStr() {
+        return new Date().toLocaleTimeString('zh-Hant', { hour12: false });
+      }
+      function rememberBadge() {
+        const badgeEl = document.getElementById('opt-data-badge');
+        const badgeText = document.getElementById('opt-data-badge-text');
+        if (badgeEl && badgeText) {
+          fState.badgeBaseText = badgeText.textContent;
+          fState.badgeBaseClass = badgeEl.className;
+        }
+      }
+      // Freshness: chain data older than 90s is flagged stale (snapshot/theoretical labelled as-is).
+      function updateDataFreshnessBadge() {
+        const badgeEl = document.getElementById('opt-data-badge');
+        const badgeText = document.getElementById('opt-data-badge-text');
+        if (!badgeEl || !badgeText || !fState.badgeBaseText || !fState.chainUpdatedTs) return;
+        const ageSec = (Date.now() - fState.chainUpdatedTs) / 1000;
+        if (ageSec > 90 && fState.dataSource !== 'fallback') {
+          badgeText.textContent = `${fState.badgeBaseText} · 可能已過時（${Math.floor(ageSec)}秒未更新）`;
+          badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/40';
+        } else {
+          badgeText.textContent = fState.badgeBaseText;
+          if (fState.badgeBaseClass) badgeEl.className = fState.badgeBaseClass;
+        }
+      }
+      function noteSpot(price, changePct) {
+        fState.spotPrice = price;
+        if (Number.isFinite(changePct)) fState.changePct = changePct;
+        if (price > 0 && Number.isFinite(changePct) && changePct > -100) {
+          fState.prevClose = price / (1 + changePct / 100);
+        }
+        fState.spotUpdatedTs = Date.now();
+      }
+
+      /* --- Finnhub WebSocket real-time spot stream (only when user filled a Finnhub key) --- */
+      let fhWs = null, fhWsSymbol = '', fhWsKey = '', fhWsBackoffMs = 1000, fhWsReconnectTimer = null, fhWsRenderTimer = null;
+      function setWsStatus(text, ok) {
+        const el = document.getElementById('opt-ws-status');
+        if (!el) return;
+        el.textContent = text;
+        el.className = ok
+          ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+          : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] text-slate-400 border border-white/10';
+      }
+      function fhWsSend(type, symbol) {
+        if (fhWs && fhWs.readyState === WebSocket.OPEN) {
+          try { fhWs.send(JSON.stringify({ type, symbol })); } catch (e) {}
+        }
+      }
+      function ensureFinnhubWs() {
+        const cfg = ApiService.getConfig();
+        const key = (cfg.keys && cfg.keys.finnhub) || '';
+        if (!key || cfg.provider === 'offline') {
+          fState.wsConnected = false;
+          if (fhWs) { try { fhWs.close(); } catch (e) {} fhWs = null; fhWsSymbol = ''; fhWsKey = ''; }
+          setWsStatus(key ? 'Finnhub WS 已停用（離線模式）' : 'Finnhub WS 未設定 Key', false);
+          return;
+        }
+        const sym = fState.symbol;
+        if (fhWs && fhWsKey === key && (fhWs.readyState === WebSocket.OPEN || fhWs.readyState === WebSocket.CONNECTING)) {
+          if (fhWs.readyState === WebSocket.OPEN && fhWsSymbol !== sym) {
+            fhWsSend('unsubscribe', fhWsSymbol);
+            fhWsSymbol = sym;
+            fhWsSend('subscribe', sym);
+            setWsStatus(`Finnhub WS 實時 · ${sym}`, true);
+          }
+          return;
+        }
+        if (fhWs) { try { fhWs.close(); } catch (e) {} }
+        fhWsKey = key; fhWsSymbol = sym;
+        setWsStatus('Finnhub WS 連線中...', false);
+        let ws;
+        try { ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`); }
+        catch (e) { scheduleFinnhubReconnect(); return; }
+        fhWs = ws;
+        ws.onopen = () => {
+          if (fhWs !== ws) return;
+          fhWsBackoffMs = 1000;
+          fState.wsConnected = true;
+          fhWsSend('subscribe', fhWsSymbol);
+          setWsStatus(`Finnhub WS 實時 · ${fhWsSymbol}`, true);
+        };
+        ws.onmessage = (ev) => {
+          if (fhWs !== ws) return;
+          let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+          if (!msg || msg.type !== 'trade' || !Array.isArray(msg.data)) return;
+          const trades = msg.data.filter((t) => t && t.s === fState.symbol && Number(t.p) > 0);
+          if (!trades.length) return;
+          const last = trades[trades.length - 1];
+          const price = Number(last.p);
+          fState.spotPrice = price;
+          if (fState.prevClose > 0) fState.changePct = ((price - fState.prevClose) / fState.prevClose) * 100;
+          fState.spotUpdatedTs = Date.now();
+          fState.wsLastTradeTs = Number(last.t) || Date.now();
+          const tradeTime = new Date(fState.wsLastTradeTs).toLocaleTimeString('zh-Hant', { hour12: false });
+          setWsStatus(`Finnhub WS 實時 · ${fState.symbol} · 最後成交 ${tradeTime}`, true);
+          renderOptionsHeader();
+          if (!fhWsRenderTimer) {
+            fhWsRenderTimer = setTimeout(() => { fhWsRenderTimer = null; renderOptionsTable(); }, 1000);
+          }
+        };
+        ws.onerror = () => { try { ws.close(); } catch (e) {} };
+        ws.onclose = () => {
+          if (fhWs !== ws) return;
+          fhWs = null;
+          fState.wsConnected = false;
+          setWsStatus('Finnhub WS 已斷線，重連中...', false);
+          scheduleFinnhubReconnect();
+        };
+      }
+      function scheduleFinnhubReconnect() {
+        if (fhWsReconnectTimer) return;
+        const delay = fhWsBackoffMs;
+        fhWsBackoffMs = Math.min(30000, fhWsBackoffMs * 2);
+        fhWsReconnectTimer = setTimeout(() => { fhWsReconnectTimer = null; ensureFinnhubWs(); }, delay);
+      }
+
+      /* --- Auto-refresh: spot 15s / chain 60s, market hours or manual-on, paused when tab hidden --- */
+      function isUsMarketHours() {
+        try {
+          const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false
+          }).formatToParts(new Date());
+          const get = (t) => (parts.find((x) => x.type === t) || {}).value;
+          const wd = get('weekday');
+          if (wd === 'Sat' || wd === 'Sun') return false;
+          const mins = (Number(get('hour')) % 24) * 60 + Number(get('minute'));
+          return mins >= 570 && mins < 960; // ET 09:30-16:00
+        } catch (e) { return false; }
+      }
+      function autoRefreshEffective() {
+        return fState.autoRefresh && (isUsMarketHours() || fState.autoRefreshManual);
+      }
+      function renderAutoRefreshStatus() {
+        const el = document.getElementById('opt-auto-refresh-status');
+        if (!el) return;
+        el.textContent = !fState.autoRefresh ? '自動刷新：關'
+          : fState.autoRefreshManual ? '自動刷新：開（手動）'
+          : isUsMarketHours() ? '自動刷新：開（交易時段）'
+          : '自動刷新：開（非交易時段暫停）';
+      }
+      let lastSpotRefreshTs = 0, lastChainRefreshTs = 0, spotRefreshing = false;
+      async function autoRefreshTick() {
+        renderAutoRefreshStatus();
+        updateDataFreshnessBadge();
+        if (document.hidden || fState.subMode !== 'chain' || !fState.optLoadedOnce || !autoRefreshEffective()) return;
+        const now = Date.now();
+        // Chain every 60s (silent, keep selected expiration)
+        if (!fState.chainFetching && now - lastChainRefreshTs >= 60000 && fState.chainUpdatedTs && now - fState.chainUpdatedTs >= 60000) {
+          lastChainRefreshTs = now;
+          fetchOptionsForSymbol(fState.symbol, { silent: true, preserveExp: true });
+          return;
+        }
+        // Spot every 15s via REST only when WS is not streaming (protect free quotas)
+        if (!fState.wsConnected && !spotRefreshing && !fState.chainFetching && now - lastSpotRefreshTs >= 15000) {
+          lastSpotRefreshTs = now;
+          spotRefreshing = true;
+          try {
+            const q = await ApiService.fetchStockQuote(fState.symbol);
+            if (q && q.price > 0 && !document.hidden) {
+              noteSpot(q.price, q.changePct);
+              renderOptionsHeader();
+              renderOptionsTable();
+            }
+          } catch (e) { /* keep last spot; freshness badge will flag staleness */ }
+          finally { spotRefreshing = false; }
+        }
+      }
+
       async function fetchLiveChainForExpiration(sym, exp) {
         const chain = await ApiService.fetchMarketDataJson(`/options/chain/${encodeURIComponent(sym)}/?expiration=${encodeURIComponent(exp)}`);
         if (!chain || chain.s !== 'ok' || !Array.isArray(chain.strike)) throw new Error('Invalid chain payload');
@@ -4955,9 +5202,11 @@
         return parsed;
       }
 
-      async function fetchOptionsForSymbol(rawSymbol) {
+      async function fetchOptionsForSymbol(rawSymbol, opts = {}) {
         const sym = String(rawSymbol || 'AAPL').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
-        if (!sym) return;
+        if (!sym || fState.chainFetching) return;
+        const silent = Boolean(opts.silent);
+        const prevExp = opts.preserveExp ? fState.selectedExp : '';
         fState.symbol = sym;
         document.getElementById('opt-symbol-input').value = sym;
 
@@ -4967,15 +5216,50 @@
         const badgeText = document.getElementById('opt-data-badge-text');
         const apiCfg = ApiService.getConfig();
         fState.mdToken = apiCfg.keys.marketdata || '';
+        fState.chainFetching = true;
 
-        loadingEl.classList.remove('hidden');
-        tableWrap.classList.add('hidden');
-        badgeText.textContent = `正在連線 ${apiCfg.meta.name} 獲取 ${sym}...`;
+        if (!silent) {
+          loadingEl.classList.remove('hidden');
+          tableWrap.classList.add('hidden');
+          badgeText.textContent = `正在連線 ${apiCfg.meta.name} 獲取 ${sym}...`;
+        }
+        ensureFinnhubWs();
+
+        const pickExp = (exps) => (prevExp && exps.includes(prevExp)) ? prevExp
+          : (exps.find((e) => calcDte(e) >= 14 && calcDte(e) <= 45) || exps[0]);
 
         try {
           if (apiCfg.provider === 'offline') throw new Error('Offline mode selected');
 
-          if (apiCfg.provider === 'marketdata' || (apiCfg.provider === 'free_auto' && (sym === 'AAPL' || Boolean(apiCfg.keys.marketdata)))) {
+          let loaded = false;
+          // 1) free_auto: CBOE delayed chain first (keyless, all expirations at once, ~15min delayed)
+          if (apiCfg.provider === 'free_auto') {
+            try {
+              const cboe = await ApiService.fetchCboeOptionsChain(sym);
+              let spot = cboe.spot, chgPct = cboe.changePct;
+              if (!(spot > 0)) {
+                const q = await ApiService.fetchStockQuote(sym);
+                if (q && q.price > 0) { spot = q.price; chgPct = q.changePct; }
+              }
+              if (!(spot > 0) || !cboe.expirations.length) throw new Error('CBOE spot/expirations missing');
+              noteSpot(spot, chgPct);
+              if (cboe.prevClose > 0) fState.prevClose = cboe.prevClose;
+              fState.expirations = cboe.expirations;
+              fState.selectedExp = pickExp(cboe.expirations);
+              fState.allOptions = cboe.options;
+              fState.dataSource = 'cboe';
+              fState.lastUpdated = nowTimeStr();
+              fState.chainUpdatedTs = Date.now();
+              badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30';
+              badgeText.textContent = `CBOE 期權鏈 · 約15分鐘延遲 · 更新 ${fState.lastUpdated}`;
+              if (!silent) showToast(`已獲取 ${sym} CBOE 期權鏈（約15分鐘延遲，${cboe.expirations.length} 個到期日）`, 'emerald');
+              loaded = true;
+            } catch (e) { /* degrade to MarketData / theoretical below */ }
+          }
+
+          // 2) MarketData real chain (AAPL keyless, or any symbol with token)
+          if (!loaded && (apiCfg.provider === 'marketdata' || (apiCfg.provider === 'free_auto' && (sym === 'AAPL' || Boolean(apiCfg.keys.marketdata))))) {
+           try {
             const [quoteRes, expRes] = await Promise.all([
               ApiService.fetchMarketDataJson(`/stocks/quotes/${encodeURIComponent(sym)}/`),
               ApiService.fetchMarketDataJson(`/options/expirations/${encodeURIComponent(sym)}/`)
@@ -4987,67 +5271,76 @@
             const chgPct = Number(quoteRes.changepct && quoteRes.changepct[0]) * 100 || 0;
             const futureExps = expRes.expirations.filter((e) => calcDte(e) >= 1);
             if (!spot || futureExps.length === 0) throw new Error('No valid quote/expirations');
-
-            const targetExp = futureExps.find((e) => calcDte(e) >= 14 && calcDte(e) <= 45) || futureExps[0];
+            const targetExp = pickExp(futureExps);
             const liveRows = await fetchLiveChainForExpiration(sym, targetExp);
-
-            fState.spotPrice = spot;
-            fState.changePct = chgPct;
+            noteSpot(spot, chgPct);
             fState.expirations = futureExps;
             fState.selectedExp = targetExp;
             fState.allOptions = liveRows;
             fState.dataSource = 'live';
-            fState.lastUpdated = new Date().toLocaleTimeString('zh-Hant', { hour12: false });
-
+            fState.lastUpdated = nowTimeStr();
+            fState.chainUpdatedTs = Date.now();
             badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25';
-            badgeText.textContent = `MarketData 實時期權鏈 · 更新 ${fState.lastUpdated}`;
-            showToast(`已連線獲取 ${sym} 實時期權鏈（${futureExps.length} 個到期日）`, 'emerald');
-          } else {
-            // Finnhub / TwelveData / AlphaVantage: Live real-time spot + Black-Scholes option chain
+            badgeText.textContent = apiCfg.keys.marketdata
+              ? `MarketData 期權鏈 · 更新 ${fState.lastUpdated}`
+              : `MarketData 期權鏈 · 免費版可能延遲 · 更新 ${fState.lastUpdated}`;
+            if (!silent) showToast(`已連線獲取 ${sym} MarketData 期權鏈（${futureExps.length} 個到期日）`, 'emerald');
+            loaded = true;
+           } catch (e) { if (apiCfg.provider === 'marketdata' && !apiCfg.keys.finnhub) throw e; /* else degrade to theoretical */ }
+          }
+
+          // 3) Live spot + Black-Scholes theoretical chain (honestly labelled)
+          if (!loaded) {
             const liveQ = await ApiService.fetchStockQuote(sym);
             if (!liveQ || !liveQ.price) throw new Error('Live quote unavailable');
             const fbIv = (FALLBACK_QUOTES[sym] && FALLBACK_QUOTES[sym].iv) || 0.28;
             const gen = generateFallbackChain(sym, liveQ.price, fbIv);
-            fState.spotPrice = liveQ.price;
-            fState.changePct = liveQ.changePct;
+            noteSpot(liveQ.price, liveQ.changePct);
             fState.allOptions = gen.options;
             fState.expirations = gen.expirations;
-            fState.selectedExp = gen.expirations[Math.min(2, gen.expirations.length - 1)] || gen.expirations[0];
+            fState.selectedExp = pickExp(gen.expirations);
             fState.dataSource = 'hybrid';
-            fState.lastUpdated = new Date().toLocaleTimeString('zh-Hant', { hour12: false });
-
-            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30';
-            badgeText.textContent = `${liveQ.providerName} 實時正股＋理論期權鏈 · ${fState.lastUpdated}`;
-            showToast(`已透過 ${liveQ.providerName} 獲取 ${sym} 實時價 $${liveQ.price.toFixed(2)}`, 'emerald');
+            fState.lastUpdated = nowTimeStr();
+            fState.chainUpdatedTs = Date.now();
+            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            badgeText.textContent = `${liveQ.providerName} 正股報價＋理論期權鏈（非真實盤口）· ${fState.lastUpdated}`;
+            if (!silent) showToast(`已透過 ${liveQ.providerName} 獲取 ${sym} 正股價 $${liveQ.price.toFixed(2)}（期權為理論鏈）`, 'emerald');
           }
         } catch (err) {
-          const fb = FALLBACK_QUOTES[sym] || { name: sym, price: 150.00, changePct: 0.0, iv: 0.32 };
-          const gen = generateFallbackChain(sym, fb.price, fb.iv);
-          fState.spotPrice = fb.price;
-          fState.changePct = fb.changePct;
-          fState.allOptions = gen.options;
-          fState.expirations = gen.expirations;
-          fState.selectedExp = gen.expirations[Math.min(2, gen.expirations.length - 1)] || gen.expirations[0];
-          fState.dataSource = 'fallback';
-          fState.lastUpdated = '2026/12/10 收盤價';
-
-          badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
-          badgeText.textContent = apiCfg.provider === 'offline'
-            ? `離線模擬模式（點擊頂部 API 數據源可切換實時）`
-            : `已自動降級為 2026/12/10 快照＋理論鏈（點擊頂部 API 數據源可更換）`;
+          if (silent && fState.allOptions.length) {
+            // Auto-refresh failed: keep existing data, freshness badge flags staleness.
+          } else {
+            const fb = FALLBACK_QUOTES[sym] || { name: sym, price: 150.00, changePct: 0.0, iv: 0.32 };
+            const gen = generateFallbackChain(sym, fb.price, fb.iv);
+            noteSpot(fb.price, fb.changePct);
+            fState.allOptions = gen.options;
+            fState.expirations = gen.expirations;
+            fState.selectedExp = pickExp(gen.expirations);
+            fState.dataSource = 'fallback';
+            fState.lastUpdated = '2026/12/10 收盤價';
+            fState.chainUpdatedTs = Date.now();
+            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            badgeText.textContent = apiCfg.provider === 'offline'
+              ? `離線模擬模式（快照＋理論鏈，點擊頂部 API 數據源可切換）`
+              : `已自動降級為 2026/12/10 快照＋理論鏈（點擊頂部 API 數據源可更換）`;
+          }
         } finally {
+          fState.chainFetching = false;
           loadingEl.classList.add('hidden');
           tableWrap.classList.remove('hidden');
-          fState.selectedOptionKey = null;
+          if (!silent) fState.selectedOptionKey = null;
+          rememberBadge();
           renderOptionsHeader();
           populateExpirationDropdown();
           renderOptionsTable();
+          ensureFinnhubWs();
         }
       }
 
       async function handleExpirationChange(newExp) {
         fState.selectedExp = newExp;
         fState.selectedOptionKey = null;
+        // CBOE loads all expirations at once: no refetch needed. Only MarketData 'live' fetches missing expirations.
         if (fState.dataSource === 'live' && !fState.allOptions.some((o) => o.exp === newExp)) {
           const loadingEl = document.getElementById('opt-loading-state');
           const tableWrap = document.getElementById('opt-table-wrap');
@@ -5375,14 +5668,14 @@
         const apyNoteEl = document.getElementById('sel-apy-note');
         if (apyNoteEl) {
           const mult = (365 / Math.max(1, r.dte)).toFixed(1);
-          const isTheo = fState.dataSource !== 'live';
+          const isTheo = fState.dataSource !== 'live' && fState.dataSource !== 'cboe';
           if (r.dte <= 21 || m.marginApy >= 100 || isTheo) {
             const parts = [];
             if (r.dte <= 21 || m.marginApy >= 100) {
               parts.push(`${r.dte} 天期採線性年化 (×${mult} 倍) 且含 ${m.leverage.toFixed(1)}x 槓桿，高年化伴隨較高接貨／波動風險`);
             }
             if (isTheo) {
-              parts.push('目前為 BS 理論估算鏈（非實時盤口），可於右上角 API 設定填入免費 MarketData 金鑰取得真實報價');
+              parts.push('目前為 BS 理論估算鏈（非真實盤口）；免費免金鑰可用 CBOE 約15分鐘延遲鏈，或填入 MarketData / Finnhub 免費 Key 提升即時性');
             }
             apyNoteEl.textContent = '提示：' + parts.join('；') + '。';
             apyNoteEl.classList.remove('hidden');
@@ -5737,6 +6030,22 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
           showToast(`已將 ${sym} $${strike.toFixed(1)}${strat === 'covered_call' ? 'C (Covered Call)' : 'P (Short Put)'} 帶入 10 關風控審批`, 'emerald');
         });
+
+        const autoRefreshEl = document.getElementById('opt-auto-refresh');
+        if (autoRefreshEl) {
+          autoRefreshEl.addEventListener('change', () => {
+            fState.autoRefresh = autoRefreshEl.checked;
+            // Manually switching it back on counts as manual enable (also outside market hours).
+            fState.autoRefreshManual = autoRefreshEl.checked;
+            renderAutoRefreshStatus();
+            if (fState.autoRefresh) { lastSpotRefreshTs = 0; ensureFinnhubWs(); }
+          });
+        }
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) { renderAutoRefreshStatus(); updateDataFreshnessBadge(); ensureFinnhubWs(); }
+        });
+        renderAutoRefreshStatus();
+        setInterval(autoRefreshTick, 5000);
 
         updateFutuCalculator();
         updateBasicCalculator();
