@@ -345,9 +345,10 @@
     .quick-ticker, .quick-ticker-chip, .font-size-btn, .sector-sort-btn, .mode-pill, .regime-sim-btn,
     #main-segmented button, .strategy-btn { min-height: 36px; }
     .font-size-btn { min-width: 40px; }
-    #opt-table-wrap { position: relative; scrollbar-gutter: stable; }
-    #opt-table-wrap::after { content: ""; position: sticky; right: 0; float: right; width: 28px; height: 100%; margin-left: -28px;
-      background: linear-gradient(90deg, transparent, rgba(9,11,16,0.85)); pointer-events: none; }
+    #opt-table-wrap { position: relative; scrollbar-gutter: stable; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    /* No right fade overlay: it visually covered/truncated the last (margin) column. */
+    #opt-table-wrap table { min-width: 920px; }
+    #opt-table-wrap th:last-child, #opt-table-wrap td:last-child { min-width: 118px; white-space: nowrap; }
     #opt-chain-tbody td:first-child, #panel-chain-mode thead th:first-child {
       position: sticky; left: 0; z-index: 2; background: #0D111A; box-shadow: 6px 0 8px -6px rgba(0,0,0,0.7); }
     #panel-chain-mode thead th:first-child { z-index: 12; }
@@ -1028,20 +1029,20 @@
         </div>
 
         <!-- Trading Window Detail + Risk Status Micro-Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <!-- Cooldown Lock Card -->
           <div class="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
+              <span class="text-[11px] font-medium text-slate-400 flex items-center gap-1.5 min-w-0">
                 <i data-lucide="timer" class="w-3.5 h-3.5 text-slate-400"></i>3 日冷靜期狀態機
               </span>
-              <span id="cooldown-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">鎖定中</span>
+              <span id="cooldown-pill" class="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 bg-rose-500/15 text-rose-300 border border-rose-500/30">鎖定中</span>
             </div>
-            <div class="flex items-baseline justify-between gap-2">
-              <div id="cooldown-timer" class="text-lg font-semibold tabular-nums tracking-tight text-rose-300">71:42:18</div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="btn-start-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors">啟動冷卻</button>
-                <button type="button" id="btn-override-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition-colors">覆寫解除</button>
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+              <div id="cooldown-timer" class="text-lg font-semibold tabular-nums tracking-tight text-rose-300 whitespace-nowrap">71:42:18</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btn-start-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors">啟動冷卻</button>
+                <button type="button" id="btn-override-cooldown" class="px-2 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/30 transition-colors">覆寫解除</button>
               </div>
             </div>
           </div>
@@ -1058,9 +1059,9 @@
               <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
                 <div id="mountains-bar" class="h-full rounded-full bg-amber-400 transition-all duration-500" style="width: 57%;"></div>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400">
-                <span>點擊檢視改善清單</span>
-                <button type="button" id="regime-mini-pill" title="點擊快速切換大市燈號" class="px-2 py-0.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition-colors">大市：紅燈 ↻</button>
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-slate-400">
+                <span class="whitespace-nowrap">點擊檢視改善清單</span>
+                <button type="button" id="regime-mini-pill" title="點擊快速切換大市燈號" class="px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium transition-colors">大市：紅燈 ↻</button>
               </div>
             </div>
           </div>
@@ -1077,7 +1078,7 @@
               <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
                 <div id="cash-ratio-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 68%;"></div>
               </div>
-              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400 tabular-nums">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-400 tabular-nums">
                 <span id="cash-ratio-hkd" class="whitespace-nowrap">約 HK$680,000</span>
                 <span id="cash-ratio-diff" class="whitespace-nowrap text-emerald-300">緩衝 +4.0%</span>
               </div>
@@ -1096,9 +1097,9 @@
               <div class="w-full h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
                 <div id="monthly-loss-bar" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width: 46%;"></div>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
-                <span id="monthly-loss-nums">HK$18,500 / HK$40,000</span>
-                <span id="monthly-loss-remain">餘額 HK$21,500</span>
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-400 tabular-nums">
+                <span id="monthly-loss-nums" class="whitespace-nowrap">HK$18,500 / HK$40,000</span>
+                <span id="monthly-loss-remain" class="whitespace-nowrap">餘額 HK$21,500</span>
               </div>
             </div>
           </div>
@@ -1838,7 +1839,7 @@
 
         <!-- Option Chain Table + Selected Contract Analysis -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div class="lg:col-span-8 glass-card overflow-hidden">
+          <div class="lg:col-span-8 glass-card overflow-hidden min-w-0">
             <div class="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
               <div class="text-xs font-semibold text-white flex items-center gap-2">
                 <span>期權鏈年化列表</span>
@@ -1856,8 +1857,8 @@
               <p class="text-xs text-slate-400">正在連線獲取美股期權鏈數據...</p>
             </div>
 
-            <div id="opt-table-wrap" class="overflow-x-auto max-h-[540px]">
-              <table class="w-full text-left text-xs whitespace-nowrap">
+            <div id="opt-table-wrap" class="overflow-x-auto max-h-[540px] max-w-full">
+              <table class="w-full min-w-[920px] text-left text-xs whitespace-nowrap">
                 <thead class="sticky top-0 z-10 bg-[#0D111A]/95 backdrop-blur-md text-slate-400 border-b border-white/[0.08]">
                   <tr>
                     <th class="py-2.5 pl-4 pr-2" data-sort="strike" aria-sort="none"><button type="button" class="sort-btn" data-sort-btn="strike">行權價 <span data-sort-arrow>⇅</span></button></th>
@@ -1869,7 +1870,7 @@
                     <th class="py-2.5 px-2" data-sort="pureApy" aria-sort="none"><button type="button" class="sort-btn text-emerald-300" data-sort-btn="pureApy">純期權年化 <span data-sort-arrow>⇅</span></button></th>
                     <th class="py-2.5 px-2" data-sort="combinedApy" aria-sort="none"><button type="button" class="sort-btn text-amber-300" data-sort-btn="combinedApy">+現金寶總年化 <span data-sort-arrow>⇅</span></button></th>
                     <th class="py-2.5 px-2" data-sort="marginApy" aria-sort="none"><button type="button" class="sort-btn text-orange-300" data-sort-btn="marginApy">保證金年化 <span data-sort-arrow>⇅</span></button></th>
-                    <th class="py-2.5 pl-2 pr-4 text-right">初期保證金</th>
+                    <th class="py-2.5 pl-2 pr-4 text-right min-w-[118px] whitespace-nowrap">初期保證金</th>
                   </tr>
                 </thead>
                 <tbody id="opt-chain-tbody" class="divide-y divide-white/[0.04] tabular-nums"></tbody>
@@ -1878,7 +1879,7 @@
           </div>
 
           <!-- Selected Contract Deep Analysis Card -->
-          <div class="lg:col-span-4 glass-card p-5 space-y-4 lg:sticky lg:top-[76px]">
+          <div class="lg:col-span-4 glass-card p-5 space-y-4 lg:sticky lg:top-[76px] min-w-0">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-[11px] font-semibold text-amber-300">富途實戰下單分析</div>
@@ -5353,6 +5354,7 @@
         const pickExp = (exps) => (prevExp && exps.includes(prevExp)) ? prevExp
           : (exps.find((e) => calcDte(e) >= 14 && calcDte(e) <= 45) || exps[0]);
 
+        const degradeNotes = []; // human-readable reasons, surfaced in the data-source badge
         try {
           if (apiCfg.provider === 'offline') throw new Error('Offline mode selected');
 
@@ -5379,7 +5381,7 @@
               badgeText.textContent = `CBOE 期權鏈 · 約15分鐘延遲 · 更新 ${fState.lastUpdated}`;
               if (!silent) showToast(`已獲取 ${sym} CBOE 期權鏈（約15分鐘延遲，${cboe.expirations.length} 個到期日）`, 'emerald');
               loaded = true;
-            } catch (e) { /* degrade to MarketData / theoretical below */ }
+            } catch (e) { degradeNotes.push('CBOE 連線失敗'); /* degrade to MarketData / theoretical below */ }
           }
 
           // 2) MarketData real chain (AAPL keyless, or any symbol with token)
@@ -5411,13 +5413,15 @@
               : `MarketData 期權鏈 · 免費版可能延遲 · 更新 ${fState.lastUpdated}`;
             if (!silent) showToast(`已連線獲取 ${sym} MarketData 期權鏈（${futureExps.length} 個到期日）`, 'emerald');
             loaded = true;
-           } catch (e) { if (apiCfg.provider === 'marketdata' && !apiCfg.keys.finnhub) throw e; /* else degrade to theoretical */ }
+           } catch (e) { degradeNotes.push('MarketData 連線失敗'); /* always degrade to live-spot step, never jump straight to snapshot */ }
           }
 
           // 3) Live spot + Black-Scholes theoretical chain (honestly labelled)
           if (!loaded) {
-            const liveQ = await ApiService.fetchStockQuote(sym);
-            if (!liveQ || !liveQ.price) throw new Error('Live quote unavailable');
+            let liveQ = null;
+            try { liveQ = await ApiService.fetchStockQuote(sym); }
+            catch (e) { degradeNotes.push(apiCfg.provider === 'free_auto' ? 'Yahoo 正股連線失敗' : '正股報價連線失敗'); throw e; }
+            if (!liveQ || !liveQ.price) { degradeNotes.push('正股報價為空'); throw new Error('Live quote unavailable'); }
             const fbIv = (FALLBACK_QUOTES[sym] && FALLBACK_QUOTES[sym].iv) || 0.28;
             const gen = generateFallbackChain(sym, liveQ.price, fbIv);
             noteSpot(liveQ.price, liveQ.changePct);
@@ -5428,7 +5432,7 @@
             fState.lastUpdated = nowTimeStr();
             fState.chainUpdatedTs = Date.now();
             badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
-            badgeText.textContent = `${liveQ.providerName} 正股報價＋理論期權鏈（非真實盤口）· ${fState.lastUpdated}`;
+            badgeText.textContent = `${liveQ.providerName} 正股報價＋理論期權鏈（非真實盤口）${degradeNotes.length ? '（' + degradeNotes.join('、') + '，已降級）' : ''} · ${fState.lastUpdated}`;
             if (!silent) showToast(`已透過 ${liveQ.providerName} 獲取 ${sym} 正股價 $${liveQ.price.toFixed(2)}（期權為理論鏈）`, 'emerald');
           }
         } catch (err) {
@@ -5447,7 +5451,7 @@
             badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30';
             badgeText.textContent = apiCfg.provider === 'offline'
               ? `離線模擬模式（快照＋理論鏈，點擊頂部 API 數據源可切換）`
-              : `已自動降級為 2026/12/10 快照＋理論鏈（點擊頂部 API 數據源可更換）`;
+              : `${degradeNotes.length ? degradeNotes.join('、') + '，' : ''}顯示 2026/12/10 快照＋理論鏈（非即時，點擊頂部 API 數據源可更換）`;
           }
         } finally {
           fState.chainFetching = false;
@@ -5795,7 +5799,7 @@
               <td class="py-2.5 px-2 font-semibold text-emerald-300">${fmtPct(r.metrics.pureApy, 1)}</td>
               <td class="py-2.5 px-2 font-bold text-amber-300">${fmtPct(r.metrics.combinedApy, 1)}</td>
               <td class="py-2.5 px-2 font-bold text-orange-300">${fmtPct(r.metrics.marginApy, 1)}</td>
-              <td class="py-2.5 pl-2 pr-4 text-right font-mono text-slate-200">${fmtMoney(r.metrics.initialMargin, 0)}</td>
+              <td class="py-2.5 pl-2 pr-4 text-right font-mono text-slate-200 min-w-[118px] whitespace-nowrap">${fmtMoney(r.metrics.initialMargin, 0)}</td>
             </tr>
           `;
         }).join('');
