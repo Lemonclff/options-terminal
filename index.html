@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="POC v3.5 期權交易前風控、實盤雷達與期權鏈年化終端（免費行情：CBOE 約15分鐘延遲鏈、Finnhub 實時正股串流）" />
+  <meta name="theme-color" content="#090B10" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🛡️%3C/text%3E%3C/svg%3E" />
   <title>POC v3.5 期權交易前風控與實盤選股終端</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script>
     tailwind.config = {
@@ -325,6 +327,40 @@
     .strategy-tier-card:active {
       transform: translateY(0) scale(0.99);
     }
+
+    /* === UI polish / readability / opaque surfaces (2026-12-12) === */
+    :root { --label-size: 12px; --body-size: 14px; --header-h: 56px; }
+    body { font-size: var(--body-size); }
+    label { font-size: var(--label-size) !important; }
+    .glass-card { background: rgba(15,19,28,0.94); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .glass-header { background: rgba(9,11,16,0.98); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    #ambient-glow { opacity: 0.45; }
+    .verdict-card { backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255,255,255,0.14); }
+    .verdict-card::before { opacity: 0.25; z-index: 0; -webkit-mask: none; mask: none; background: linear-gradient(125deg, var(--verdict-border-a), transparent 55%); }
+    .verdict-card > * { position: relative; z-index: 1; }
+    .verdict-reject { background: linear-gradient(135deg, #3b0a14 0%, #1c0a12 55%, #120a10 100%); color: #fff; }
+    .verdict-pass { background: linear-gradient(135deg, #052e22 0%, #0a1a16 55%, #0a1210 100%); color: #fff; }
+    #api-hub-modal > div { background: #0F131A; }
+    :focus-visible { outline: 2px solid rgba(56,189,248,0.9); outline-offset: 2px; border-radius: 6px; }
+    .quick-ticker, .quick-ticker-chip, .font-size-btn, .sector-sort-btn, .mode-pill, .regime-sim-btn,
+    #main-segmented button, .strategy-btn { min-height: 36px; }
+    .font-size-btn { min-width: 40px; }
+    #opt-table-wrap { position: relative; scrollbar-gutter: stable; }
+    #opt-table-wrap::after { content: ""; position: sticky; right: 0; float: right; width: 28px; height: 100%; margin-left: -28px;
+      background: linear-gradient(90deg, transparent, rgba(9,11,16,0.85)); pointer-events: none; }
+    #opt-chain-tbody td:first-child, #panel-chain-mode thead th:first-child {
+      position: sticky; left: 0; z-index: 2; background: #0D111A; box-shadow: 6px 0 8px -6px rgba(0,0,0,0.7); }
+    #panel-chain-mode thead th:first-child { z-index: 12; }
+    .sort-btn { display: inline-flex; align-items: center; gap: 2px; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 2px 0; }
+    .sort-btn:hover { color: #FCD34D; }
+    @media (max-width: 767px) {
+      input, select, textarea { font-size: 16px !important; }
+      #toast-container { left: 1rem; right: 1rem; bottom: 5.5rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      .breathing-dot { animation: none !important; }
+    }
   </style>
 </head>
 <body data-verdict="REJECT" data-view="risk" data-regime="RED" class="text-slate-100 selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -333,7 +369,7 @@
 
   <!-- Top Floating Glass Header -->
   <header class="glass-header sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <!-- Brand -->
       <div class="flex items-center gap-3 min-w-0">
         <div id="brand-badge" class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500/25 to-slate-800/80 border border-rose-400/30 flex items-center justify-center shadow-lg transition-colors duration-500">
@@ -367,9 +403,9 @@
 
       <!-- Right Controls: API Hub + Clock + Font Size -->
       <div class="flex items-center gap-2 order-2 sm:order-3">
-        <button type="button" id="btn-open-api-hub" title="切換或設定免費實時行情 API" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] hover:border-sky-400/40 text-xs font-medium text-slate-200 transition-all whitespace-nowrap">
+        <button type="button" id="btn-open-api-hub" title="切換或設定免費行情 API（延遲級別見各數據標示）" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] hover:border-sky-400/40 text-xs font-medium text-slate-200 transition-all whitespace-nowrap">
           <span id="api-hub-dot" class="w-2 h-2 rounded-full bg-sky-400 breathing-dot"></span>
-          <span id="api-hub-label" class="hidden sm:inline">免費免金鑰</span>
+          <span id="api-hub-label" class="inline">API · 免費免金鑰</span>
           <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-sky-300"></i>
         </button>
         <div id="header-clock-pill" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs">
@@ -380,9 +416,9 @@
 
         <!-- Font Size Switcher -->
         <div class="inline-flex items-center p-0.5 rounded-full bg-white/[0.05] border border-white/[0.08]" role="group" aria-label="字體大小切換">
-          <button type="button" data-font="sm" class="font-size-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 text-white transition-all">標</button>
-          <button type="button" data-font="md" class="font-size-btn px-2.5 py-1 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all">大</button>
-          <button type="button" data-font="lg" class="font-size-btn px-2.5 py-1 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all">特</button>
+          <button type="button" data-font="sm" class="font-size-btn px-3 py-2 rounded-full text-xs font-medium bg-white/15 text-white transition-all">標</button>
+          <button type="button" data-font="md" class="font-size-btn px-3 py-2 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all">大</button>
+          <button type="button" data-font="lg" class="font-size-btn px-3 py-2 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all">特</button>
         </div>
       </div>
     </div>
@@ -397,7 +433,7 @@
     <section id="view-risk" class="space-y-5">
 
       <!-- 2. Sticky Final Compliance Verdict Banner -->
-      <div id="verdict-banner" class="verdict-card verdict-reject sticky top-[60px] z-30 px-4 py-2.5 sm:px-5 sm:py-3">
+      <div id="verdict-banner" class="verdict-card verdict-reject relative z-10 px-4 py-2.5 sm:px-5 sm:py-3">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
           <div class="flex items-start sm:items-center gap-3.5">
             <div id="verdict-icon-box" class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center flex-shrink-0 transition-all duration-500">
@@ -436,7 +472,7 @@
             </span>
             <div>
               <h2 id="drawer-title" class="text-sm sm:text-base font-semibold text-white">應急工具</h2>
-              <p id="drawer-subtitle" class="text-xs text-slate-400">即時風控輔助模組</p>
+              <p id="drawer-subtitle" class="text-xs text-slate-400">風控輔助模組</p>
             </div>
           </div>
           <button type="button" id="btn-close-drawer" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/10 transition-colors">
@@ -472,7 +508,7 @@
                   <!-- Ticker Input + Fetch Button + Autocomplete Dropdown -->
                   <div class="flex-1 min-w-0 relative">
                     <div class="flex items-center justify-between gap-2 mb-1.5">
-                      <label class="text-[11px] font-medium text-slate-300" for="inp-quick-ticker">步驟 1：輸入或點選美股／ETF 代號（免手動填表）</label>
+                      <label class="text-xs font-medium text-slate-300" for="inp-quick-ticker">步驟 1：輸入或點選美股／ETF 代號（免手動填表）</label>
                       <div class="flex flex-wrap items-center gap-1.5">
                         <div class="inline-flex items-center p-0.5 rounded-full bg-black/35 border border-white/10" role="group" aria-label="期權策略切換">
                           <button type="button" id="btn-risk-strat-sp" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all">Short Put</button>
@@ -495,7 +531,7 @@
                         <i data-lucide="zap" class="w-4 h-4"></i>
                         <span id="btn-fetch-text">自動獲取</span>
                       </button>
-                      <button type="button" id="btn-jump-to-chain" title="直接前往實時期權鏈挑選真實合約" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition-all flex items-center gap-1.5 whitespace-nowrap">
+                      <button type="button" id="btn-jump-to-chain" title="直接前往期權鏈挑選合約" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition-all flex items-center gap-1.5 whitespace-nowrap">
                         <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
                         <span class="hidden sm:inline">期權鏈挑選</span>
                       </button>
@@ -514,16 +550,16 @@
                   <!-- Optional Inline Manual Inputs (Hidden in Auto Mode, Shown in Manual Mode) -->
                   <div id="quick-manual-fields" class="hidden grid grid-cols-3 gap-2.5 lg:w-[340px]">
                     <div>
-                      <label class="block text-[11px] text-slate-400 mb-1" for="quick-strike">行使價 ($)</label>
-                      <input id="quick-strike" type="number" step="0.5" min="0" value="400.00" class="fintech-input !py-2 tabular-nums font-semibold" />
+                      <label class="block text-xs text-slate-400 mb-1" for="quick-strike">行使價 ($)</label>
+                      <input id="quick-strike" type="number" inputmode="decimal" step="0.5" min="0" value="400.00" class="fintech-input !py-2 tabular-nums font-semibold" />
                     </div>
                     <div>
-                      <label class="block text-[11px] text-slate-400 mb-1" for="quick-contracts">合約張數</label>
-                      <input id="quick-contracts" type="number" step="1" min="1" value="1" class="fintech-input !py-2 tabular-nums font-semibold" />
+                      <label class="block text-xs text-slate-400 mb-1" for="quick-contracts">合約張數</label>
+                      <input id="quick-contracts" type="number" inputmode="decimal" step="1" min="1" value="1" class="fintech-input !py-2 tabular-nums font-semibold" />
                     </div>
                     <div>
-                      <label class="block text-[11px] text-slate-400 mb-1" for="quick-dte">DTE (日)</label>
-                      <input id="quick-dte" type="number" step="1" min="0" value="35" class="fintech-input !py-2 tabular-nums font-semibold" />
+                      <label class="block text-xs text-slate-400 mb-1" for="quick-dte">DTE (日)</label>
+                      <input id="quick-dte" type="number" inputmode="decimal" step="1" min="0" value="35" class="fintech-input !py-2 tabular-nums font-semibold" />
                     </div>
                   </div>
                 </div>
@@ -557,28 +593,28 @@
                 <!-- Auto-Fetched Market Snapshot Strip (Read-Only Summary Pills) -->
                 <div id="auto-quote-summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2.5 border-t border-white/[0.07] text-xs tabular-nums">
                   <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
-                    <span class="text-[10px] text-slate-400 block">自動獲取現價 / 類別</span>
+                    <span class="text-[11px] text-slate-400 block">自動獲取現價 / 類別</span>
                     <strong id="snap-spot" class="text-white">$428.50 · 個股</strong>
                   </div>
                   <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
-                    <span class="text-[10px] text-slate-400 block">期權報價 (Bid / Ask)</span>
+                    <span class="text-[11px] text-slate-400 block">期權報價 (Bid / Ask)</span>
                     <strong id="snap-bidask" class="text-slate-200">$3.90 / $4.50</strong>
                   </div>
                   <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
-                    <span class="text-[10px] text-slate-400 block">權利金 Mid Credit</span>
+                    <span class="text-[11px] text-slate-400 block">權利金 Mid Credit</span>
                     <strong id="snap-credit" class="text-emerald-300">$4.20</strong>
                   </div>
                   <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
-                    <span class="text-[10px] text-slate-400 block">30D 隱含波動率 IV</span>
+                    <span class="text-[11px] text-slate-400 block">30D 隱含波動率 IV</span>
                     <strong id="snap-iv" class="text-sky-300">24.5%</strong>
                   </div>
                   <div class="rounded-xl bg-emerald-500/[0.08] px-3 py-2 border border-emerald-400/20">
                     <span class="text-[10px] text-emerald-300/90 block">全額年化 / 淨本金年化</span>
                     <strong id="snap-apy" class="text-emerald-300">--% / --%</strong>
-                    <span id="snap-period-roi" class="text-[10px] text-slate-400 block">當期 --%</span>
+                    <span id="snap-period-roi" class="text-[11px] text-slate-400 block">當期 --%</span>
                   </div>
                   <div class="rounded-xl bg-black/25 px-3 py-2 border border-white/[0.05]">
-                    <span class="text-[10px] text-slate-400 block">參考匯率 / 大市燈號</span>
+                    <span class="text-[11px] text-slate-400 block">參考匯率 / 大市燈號</span>
                     <strong id="snap-fx-regime" class="text-rose-300">7.78 · 紅燈</strong>
                   </div>
                 </div>
@@ -625,7 +661,7 @@
                   <span class="font-medium text-slate-300 flex items-center gap-2">
                     <i data-lucide="sliders" class="w-3.5 h-3.5 text-slate-400"></i>
                     <span>進階手動微調與帳戶風控基準設定</span>
-                    <span class="text-[11px] text-slate-500">（NAV、Bid/Ask、IV、現金底線、敞口上限）</span>
+                    <span class="text-[11px] text-slate-400">（NAV、Bid/Ask、IV、現金底線、敞口上限）</span>
                   </span>
                   <span class="flex items-center gap-1.5 text-slate-400">
                     <span id="advanced-toggle-label">展開微調</span>
@@ -645,54 +681,54 @@
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-ticker">標的代號</label>
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-ticker">標的代號</label>
                             <input id="inp-ticker" type="text" value="MSFT" class="fintech-input uppercase font-semibold tracking-wide" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-asset-class">資產類別</label>
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-asset-class">資產類別</label>
                             <select id="inp-asset-class" class="fintech-input">
                               <option value="stock">個股 (≤ $400)</option>
                               <option value="etf">ETF (高價豁免)</option>
                             </select>
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-spot">現價 Spot ($)</label>
-                            <input id="inp-spot" type="number" step="0.01" min="0" value="428.50" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-spot">現價 Spot ($)</label>
+                            <input id="inp-spot" type="number" inputmode="decimal" step="0.01" min="0" value="428.50" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-strike">行使價 Strike ($)</label>
-                            <input id="inp-strike" type="number" step="0.5" min="0" value="400.00" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-strike">行使價 Strike ($)</label>
+                            <input id="inp-strike" type="number" inputmode="decimal" step="0.5" min="0" value="400.00" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-credit">權利金 Mid ($)</label>
-                            <input id="inp-credit" type="number" step="0.05" min="0" value="4.20" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-credit">權利金 Mid ($)</label>
+                            <input id="inp-credit" type="number" inputmode="decimal" step="0.05" min="0" value="4.20" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-contracts">合約張數</label>
-                            <input id="inp-contracts" type="number" step="1" min="1" value="1" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-contracts">合約張數</label>
+                            <input id="inp-contracts" type="number" inputmode="decimal" step="1" min="1" value="1" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-bid">買價 Bid ($)</label>
-                            <input id="inp-bid" type="number" step="0.05" min="0" value="3.90" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-bid">買價 Bid ($)</label>
+                            <input id="inp-bid" type="number" inputmode="decimal" step="0.05" min="0" value="3.90" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-ask">賣價 Ask ($)</label>
-                            <input id="inp-ask" type="number" step="0.05" min="0" value="4.50" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-ask">賣價 Ask ($)</label>
+                            <input id="inp-ask" type="number" inputmode="decimal" step="0.05" min="0" value="4.50" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-dte">剩餘到期日 DTE</label>
-                            <input id="inp-dte" type="number" step="1" min="0" value="35" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-dte">剩餘到期日 DTE</label>
+                            <input id="inp-dte" type="number" inputmode="decimal" step="1" min="0" value="35" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-iv">隱含波動率 IV (%)</label>
-                            <input id="inp-iv" type="number" step="0.5" min="0" value="24.5" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-iv">隱含波動率 IV (%)</label>
+                            <input id="inp-iv" type="number" inputmode="decimal" step="0.5" min="0" value="24.5" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-fx">匯率 USD/HKD</label>
-                            <input id="inp-fx" type="number" step="0.01" min="0.01" value="7.78" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-fx">匯率 USD/HKD</label>
+                            <input id="inp-fx" type="number" inputmode="decimal" step="0.01" min="0.01" value="7.78" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-regime-select">宏觀體制燈號</label>
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-regime-select">宏觀體制燈號</label>
                             <select id="inp-regime-select" class="fintech-input">
                               <option value="RED">紅燈（高風險）</option>
                               <option value="AMBER">黃燈（謹慎輕倉）</option>
@@ -706,48 +742,48 @@
                         <h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2.5">帳戶風控基準設定</h3>
                         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-nav">總淨值 NAV (HK$)</label>
-                            <input id="inp-nav" type="number" step="50000" min="10000" value="2000000" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-nav">總淨值 NAV (HK$)</label>
+                            <input id="inp-nav" type="number" inputmode="decimal" step="50000" min="10000" value="2000000" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-cash-cur">現有防守現金 (%)</label>
-                            <input id="inp-cash-cur" type="number" step="1" min="0" max="100" value="34" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-cash-cur">現有防守現金 (%)</label>
+                            <input id="inp-cash-cur" type="number" inputmode="decimal" step="1" min="0" max="100" value="34" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-cash-floor">防守現金底線 (%)</label>
-                            <input id="inp-cash-floor" type="number" step="1" min="0" max="100" value="30" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-cash-floor">防守現金底線 (%)</label>
+                            <input id="inp-cash-floor" type="number" inputmode="decimal" step="1" min="0" max="100" value="30" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-single-cap">單股曝險上限 (%)</label>
-                            <input id="inp-single-cap" type="number" step="0.5" min="1" max="50" value="6" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-single-cap">單股曝險上限 (%)</label>
+                            <input id="inp-single-cap" type="number" inputmode="decimal" step="0.5" min="1" max="50" value="6" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-sector-cur">現有同類敞口 (%)</label>
-                            <input id="inp-sector-cur" type="number" step="1" min="0" max="100" value="18" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-sector-cur">現有同類敞口 (%)</label>
+                            <input id="inp-sector-cur" type="number" inputmode="decimal" step="1" min="0" max="100" value="18" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-sector-cap">同類敞口上限 (%)</label>
-                            <input id="inp-sector-cap" type="number" step="1" min="5" max="100" value="35" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-sector-cap">同類敞口上限 (%)</label>
+                            <input id="inp-sector-cap" type="number" inputmode="decimal" step="1" min="5" max="100" value="35" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-stop-pct">單筆止蝕預算 (%)</label>
-                            <input id="inp-stop-pct" type="number" step="0.05" min="0.05" max="5" value="0.2" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-stop-pct">單筆止蝕預算 (%)</label>
+                            <input id="inp-stop-pct" type="number" inputmode="decimal" step="0.05" min="0.05" max="5" value="0.2" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-bp-cur">購買力使用率 (%)</label>
-                            <input id="inp-bp-cur" type="number" step="1" min="0" max="100" value="42" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-bp-cur">購買力使用率 (%)</label>
+                            <input id="inp-bp-cur" type="number" inputmode="decimal" step="1" min="0" max="100" value="42" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-bp-cap">買力使用上限 (%)</label>
-                            <input id="inp-bp-cap" type="number" step="1" min="10" max="100" value="50" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-bp-cap">買力使用上限 (%)</label>
+                            <input id="inp-bp-cap" type="number" inputmode="decimal" step="1" min="10" max="100" value="50" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-month-loss">當月累計實損 (HK$)</label>
-                            <input id="inp-month-loss" type="number" step="1000" min="0" value="18500" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-month-loss">當月累計實損 (HK$)</label>
+                            <input id="inp-month-loss" type="number" inputmode="decimal" step="1000" min="0" value="18500" class="fintech-input tabular-nums" />
                           </div>
                           <div>
-                            <label class="block text-[11px] text-slate-400 mb-1" for="inp-month-cap">月度虧損上限 (HK$)</label>
-                            <input id="inp-month-cap" type="number" step="5000" min="1000" value="40000" class="fintech-input tabular-nums" />
+                            <label class="block text-xs text-slate-400 mb-1" for="inp-month-cap">月度虧損上限 (HK$)</label>
+                            <input id="inp-month-cap" type="number" inputmode="decimal" step="5000" min="1000" value="40000" class="fintech-input tabular-nums" />
                           </div>
                         </div>
                       </div>
@@ -823,7 +859,7 @@
               <div class="rounded-xl bg-black/25 border border-white/[0.06] p-3">
                 <div class="text-[11px] text-slate-400">平倉買回價區間 (USD)</div>
                 <div id="bp-tp-range" class="text-lg font-bold tabular-nums text-emerald-300 mt-0.5">$1.47 – $2.10</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Credit × 0.35 至 0.50</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Credit × 0.35 至 0.50</div>
               </div>
               <div class="rounded-xl bg-black/25 border border-white/[0.06] p-3">
                 <div class="text-[11px] text-slate-400">預估淨利區間 (HK$)</div>
@@ -845,7 +881,7 @@
               <div class="rounded-xl bg-black/25 border border-white/[0.06] p-3">
                 <div class="text-[11px] text-slate-400">反推買回止蝕價 (USD)</div>
                 <div id="bp-stop-price" class="text-lg font-bold tabular-nums text-rose-300 mt-0.5">$9.34</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">Credit + (NAV × 0.2%) / (100×FX)</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Credit + (NAV × 0.2%) / (100×FX)</div>
               </div>
               <div class="rounded-xl bg-black/25 border border-white/[0.06] p-3">
                 <div class="text-[11px] text-slate-400">對應虧損預算 (HK$)</div>
@@ -873,7 +909,7 @@
             <div id="kpi-otm-pct" class="text-2xl font-bold tabular-nums tracking-tight text-white">6.65%</div>
             <div class="text-xs text-slate-400 tabular-nums mt-1">絕對緩衝：<span id="kpi-otm-usd" class="text-slate-200 font-medium">$28.50</span></div>
           </div>
-          <div class="text-[11px] text-slate-500 flex items-center justify-between pt-2 border-t border-white/[0.06]">
+          <div class="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-white/[0.06]">
             <span id="kpi-otm-formula">公式：(Spot − Strike) / Spot</span>
             <span id="kpi-otm-vs-em" class="tabular-nums text-amber-300">0.88× EM</span>
           </div>
@@ -897,7 +933,7 @@
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center">
               <span id="kpi-notional-pct" class="text-xs font-bold tabular-nums text-rose-300">15.6%</span>
-              <span class="text-[9px] text-slate-400">NAV</span>
+              <span class="text-[11px] text-slate-400">NAV</span>
             </div>
           </div>
         </div>
@@ -1130,15 +1166,15 @@
             <div class="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
               <div class="rounded-xl bg-black/25 p-2.5 border border-white/[0.05]">
                 <div class="text-slate-400 text-[11px]">CPI 整體 (MoM / YoY)</div>
-                <div class="font-semibold text-amber-300 mt-0.5">+0.3% / +2.8% <span class="text-[10px] font-normal text-slate-400">(預期 +2.7%)</span></div>
+                <div class="font-semibold text-amber-300 mt-0.5">+0.3% / +2.8% <span class="text-[11px] font-normal text-slate-400">(預期 +2.7%)</span></div>
               </div>
               <div class="rounded-xl bg-black/25 p-2.5 border border-white/[0.05]">
                 <div class="text-slate-400 text-[11px]">核心 CPI (MoM / YoY)</div>
-                <div class="font-semibold text-rose-300 mt-0.5">+0.3% / +3.3% <span class="text-[10px] font-normal text-slate-400">(黏性偏高)</span></div>
+                <div class="font-semibold text-rose-300 mt-0.5">+0.3% / +3.3% <span class="text-[11px] font-normal text-slate-400">(黏性偏高)</span></div>
               </div>
               <div class="rounded-xl bg-black/25 p-2.5 border border-white/[0.05]">
                 <div class="text-slate-400 text-[11px]">FOMC 利率決議</div>
-                <div class="font-semibold text-slate-200 mt-0.5">維持 4.25%–4.50% <span class="text-[10px] font-normal text-slate-400">(鷹派按兵)</span></div>
+                <div class="font-semibold text-slate-200 mt-0.5">維持 4.25%–4.50% <span class="text-[11px] font-normal text-slate-400">(鷹派按兵)</span></div>
               </div>
               <div class="rounded-xl bg-black/25 p-2.5 border border-white/[0.05]">
                 <div class="text-slate-400 text-[11px]">10Y 債息 / SPY 表現</div>
@@ -1174,13 +1210,13 @@
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-sm sm:text-base font-semibold text-white">市場溫度計（波動率、利率結構與基準指數均線）</h2>
             <span id="radar-data-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30 cursor-pointer">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>2026/12/10 收盤基準（點此同步實時 API）
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>2026/12/10 收盤基準（點此同步行情 API）
             </span>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" id="btn-sync-radar" class="px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 transition-colors flex items-center gap-1.5">
               <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-              <span id="btn-sync-radar-text">同步實時行情</span>
+              <span id="btn-sync-radar-text">同步行情</span>
             </button>
             <button type="button" id="btn-toggle-macro-table" class="px-3 py-1 rounded-full text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 border border-white/10 transition-colors">
               綜合宏觀全表
@@ -1200,9 +1236,9 @@
               <span id="radar-vix-pts" class="text-xs text-rose-400">基準參考</span>
             </div>
             <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
-              <div><span class="text-slate-500 block">5D MA</span><span class="text-slate-200">19.40</span></div>
-              <div><span class="text-slate-500 block">50D MA</span><span class="text-slate-200">17.85</span></div>
-              <div><span class="text-slate-500 block">200D MA</span><span class="text-slate-200">16.12</span></div>
+              <div><span class="text-slate-400 block">5D MA</span><span class="text-slate-200">19.40</span></div>
+              <div><span class="text-slate-400 block">50D MA</span><span class="text-slate-200">17.85</span></div>
+              <div><span class="text-slate-400 block">200D MA</span><span class="text-slate-200">16.12</span></div>
             </div>
           </div>
 
@@ -1217,8 +1253,8 @@
               <div><span class="text-[11px] text-slate-400 mr-1">2Y</span><span class="text-lg font-semibold text-slate-300">4.18%</span></div>
             </div>
             <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
-              <div><span class="text-slate-500">10Y 日變動：</span><span class="text-rose-300">+7.2 bps</span></div>
-              <div><span class="text-slate-500">實質利率：</span><span class="text-slate-200">2.08%</span></div>
+              <div><span class="text-slate-400">10Y 日變動：</span><span class="text-rose-300">+7.2 bps</span></div>
+              <div><span class="text-slate-400">實質利率：</span><span class="text-slate-200">2.08%</span></div>
             </div>
           </div>
 
@@ -1230,10 +1266,10 @@
             </div>
             <div id="radar-spy-price" class="text-2xl font-bold text-white tabular-nums">$703.50</div>
             <div class="grid grid-cols-4 gap-1 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
-              <div><span class="text-slate-500 block">20d</span><span class="text-rose-300">-1.8%</span></div>
-              <div><span class="text-slate-500 block">50d</span><span class="text-rose-300">-0.6%</span></div>
-              <div><span class="text-slate-500 block">150d</span><span class="text-emerald-300">+4.2%</span></div>
-              <div><span class="text-slate-500 block">200d</span><span class="text-emerald-300">+7.9%</span></div>
+              <div><span class="text-slate-400 block">20d</span><span class="text-rose-300">-1.8%</span></div>
+              <div><span class="text-slate-400 block">50d</span><span class="text-rose-300">-0.6%</span></div>
+              <div><span class="text-slate-400 block">150d</span><span class="text-emerald-300">+4.2%</span></div>
+              <div><span class="text-slate-400 block">200d</span><span class="text-emerald-300">+7.9%</span></div>
             </div>
           </div>
 
@@ -1245,10 +1281,10 @@
             </div>
             <div id="radar-qqq-price" class="text-2xl font-bold text-white tabular-nums">$632.60</div>
             <div class="grid grid-cols-4 gap-1 pt-2 border-t border-white/[0.06] text-[11px] tabular-nums">
-              <div><span class="text-slate-500 block">20d</span><span class="text-rose-300">-2.4%</span></div>
-              <div><span class="text-slate-500 block">50d</span><span class="text-rose-300">-1.1%</span></div>
-              <div><span class="text-slate-500 block">150d</span><span class="text-emerald-300">+5.1%</span></div>
-              <div><span class="text-slate-500 block">200d</span><span class="text-emerald-300">+9.3%</span></div>
+              <div><span class="text-slate-400 block">20d</span><span class="text-rose-300">-2.4%</span></div>
+              <div><span class="text-slate-400 block">50d</span><span class="text-rose-300">-1.1%</span></div>
+              <div><span class="text-slate-400 block">150d</span><span class="text-emerald-300">+5.1%</span></div>
+              <div><span class="text-slate-400 block">200d</span><span class="text-emerald-300">+9.3%</span></div>
             </div>
           </div>
         </div>
@@ -1409,7 +1445,7 @@
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>富途期權＋現金寶年化
           </button>
           <button type="button" id="futu-sub-chain" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all flex items-center gap-1.5">
-            <i data-lucide="activity" class="w-3.5 h-3.5"></i>美股實時期權鏈
+            <i data-lucide="activity" class="w-3.5 h-3.5"></i>美股期權鏈
           </button>
           <button type="button" id="futu-sub-basic" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/[0.04] text-slate-300 border border-white/[0.08] hover:bg-white/[0.09] transition-all flex items-center gap-1.5">
             <i data-lucide="percent" class="w-3.5 h-3.5"></i>通用投資年化
@@ -1440,44 +1476,44 @@
 
             <!-- Strategy selector -->
             <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1.5">策略類型</label>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">策略類型</label>
               <div class="grid grid-cols-3 gap-2">
                 <button type="button" data-strategy="short_put" class="strategy-btn py-2 px-2 rounded-xl text-xs font-semibold border transition-all border-amber-400/50 bg-amber-500/15 text-amber-200">
-                  Short Put<br/><span class="text-[10px] font-normal opacity-80">賣出認沽</span>
+                  Short Put<br/><span class="text-[11px] font-normal opacity-80">賣出認沽</span>
                 </button>
                 <button type="button" data-strategy="covered_call" class="strategy-btn py-2 px-2 rounded-xl text-xs font-semibold border transition-all border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20">
-                  Covered Call<br/><span class="text-[10px] font-normal opacity-80">擔保認購</span>
+                  Covered Call<br/><span class="text-[11px] font-normal opacity-80">擔保認購</span>
                 </button>
                 <button type="button" data-strategy="short_call" class="strategy-btn py-2 px-2 rounded-xl text-xs font-semibold border transition-all border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20">
-                  Short Call<br/><span class="text-[10px] font-normal opacity-80">裸賣認購</span>
+                  Short Call<br/><span class="text-[11px] font-normal opacity-80">裸賣認購</span>
                 </button>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="f-spot" class="block text-[11px] text-slate-400 mb-1">正股現價 ($)</label>
-                <input id="f-spot" type="number" step="0.01" min="0.01" value="632.60" class="fintech-input tabular-nums font-semibold" />
+                <label for="f-spot" class="block text-xs text-slate-400 mb-1">正股現價 ($)</label>
+                <input id="f-spot" type="number" inputmode="decimal" step="0.01" min="0.01" value="632.60" class="fintech-input tabular-nums font-semibold" />
               </div>
               <div>
-                <label for="f-strike" class="block text-[11px] text-slate-400 mb-1">行權價 Strike ($)</label>
-                <input id="f-strike" type="number" step="0.5" min="0.01" value="605.00" class="fintech-input tabular-nums font-semibold" />
+                <label for="f-strike" class="block text-xs text-slate-400 mb-1">行權價 Strike ($)</label>
+                <input id="f-strike" type="number" inputmode="decimal" step="0.5" min="0.01" value="605.00" class="fintech-input tabular-nums font-semibold" />
               </div>
               <div>
-                <label for="f-premium" class="block text-[11px] text-slate-400 mb-1">每股權利金 ($)</label>
-                <input id="f-premium" type="number" step="0.005" min="0.001" value="7.40" class="fintech-input tabular-nums font-semibold" />
+                <label for="f-premium" class="block text-xs text-slate-400 mb-1">每股權利金 ($)</label>
+                <input id="f-premium" type="number" inputmode="decimal" step="0.005" min="0.001" value="7.40" class="fintech-input tabular-nums font-semibold" />
               </div>
               <div>
-                <label for="f-dte" class="block text-[11px] text-slate-400 mb-1">距離到期天數 (DTE)</label>
-                <input id="f-dte" type="number" step="1" min="1" max="1095" value="30" class="fintech-input tabular-nums font-semibold" />
+                <label for="f-dte" class="block text-xs text-slate-400 mb-1">距離到期天數 (DTE)</label>
+                <input id="f-dte" type="number" inputmode="decimal" step="1" min="1" max="1095" value="30" class="fintech-input tabular-nums font-semibold" />
               </div>
               <div>
-                <label for="f-contracts" class="block text-[11px] text-slate-400 mb-1">合約張數 (1張=100股)</label>
-                <input id="f-contracts" type="number" step="1" min="1" max="500" value="1" class="fintech-input tabular-nums font-semibold" />
+                <label for="f-contracts" class="block text-xs text-slate-400 mb-1">合約張數 (1張=100股)</label>
+                <input id="f-contracts" type="number" inputmode="decimal" step="1" min="1" max="500" value="1" class="fintech-input tabular-nums font-semibold" />
               </div>
               <div>
-                <label for="f-margin-rate" class="block text-[11px] text-slate-400 mb-1">保證金基準率 (%)</label>
-                <input id="f-margin-rate" type="number" step="1" min="10" max="100" value="20" class="fintech-input tabular-nums font-semibold" />
+                <label for="f-margin-rate" class="block text-xs text-slate-400 mb-1">保證金基準率 (%)</label>
+                <input id="f-margin-rate" type="number" inputmode="decimal" step="1" min="10" max="100" value="20" class="fintech-input tabular-nums font-semibold" />
               </div>
             </div>
 
@@ -1499,7 +1535,7 @@
                   </span>
                   <div>
                     <div class="text-xs font-semibold text-white">富途現金寶（統一購買力）</div>
-                    <div class="text-[10px] text-slate-400">閒置擔保資金＋權利金續賺美元貨基利息</div>
+                    <div class="text-[11px] text-slate-400">閒置擔保資金＋權利金續賺美元貨基利息</div>
                   </div>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer">
@@ -1514,7 +1550,7 @@
                   <span id="f-cashplus-rate-label" class="font-bold tabular-nums text-amber-300">3.50%</span>
                 </div>
                 <input id="f-cashplus-rate" type="range" min="0" max="7" step="0.05" value="3.50" class="w-full accent-amber-400 cursor-pointer" />
-                <div class="flex justify-between text-[10px] text-slate-400">
+                <div class="flex justify-between text-[11px] text-slate-400">
                   <span>0%</span>
                   <span>富途 2026 近 1 年均回報 ~3.5%</span>
                   <span>7%</span>
@@ -1528,7 +1564,7 @@
                   </span>
                   <div>
                     <div class="text-xs font-semibold text-white">扣除富途美股期權開倉費</div>
-                    <div class="text-[10px] text-slate-400">佣金$0.65(最低$1.99)+平台$0.30+規費$0.2175+SEC</div>
+                    <div class="text-[11px] text-slate-400">佣金$0.65(最低$1.99)+平台$0.30+規費$0.2175+SEC</div>
                   </div>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer">
@@ -1670,7 +1706,7 @@
                 <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-400"></i>
                 <span>到期壓力測試（富途風控預警：若正股大幅波動）</span>
               </h3>
-              <span class="text-[10px] text-slate-400">假設持有至到期</span>
+              <span class="text-[11px] text-slate-400">假設持有至到期</span>
             </div>
             <div id="stress-grid" class="grid grid-cols-3 gap-2.5 text-xs tabular-nums"></div>
           </div>
@@ -1694,17 +1730,17 @@
             <form id="ticker-form" class="flex items-center gap-2 flex-1 max-w-md">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input id="opt-symbol-input" type="text" value="AAPL" placeholder="輸入美股代號 (AAPL 免金鑰直連實時)" class="fintech-input !pl-9 !py-2.5 uppercase font-bold tracking-wide text-sm" />
+                <input id="opt-symbol-input" type="text" value="AAPL" placeholder="輸入美股代號 (AAPL 免金鑰)" class="fintech-input !pl-9 !py-2.5 uppercase font-bold tracking-wide text-sm" />
               </div>
               <button id="btn-fetch-options" type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500/85 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shrink-0">
                 <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                <span>獲取實時數據</span>
+                <span id="btn-fetch-options-text">獲取行情數據</span>
               </button>
             </form>
 
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] text-slate-400 mr-1">熱門：</span>
-              <button type="button" data-ticker="AAPL" class="quick-ticker px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-colors">AAPL 實時</button>
+              <button type="button" data-ticker="AAPL" class="quick-ticker px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-colors">AAPL 免金鑰</button>
               <button type="button" data-ticker="QQQ" class="quick-ticker px-2.5 py-1 rounded-full text-xs font-semibold bg-white/[0.05] text-slate-200 border border-white/10 hover:bg-white/[0.12] transition-colors">QQQ</button>
               <button type="button" data-ticker="SPY" class="quick-ticker px-2.5 py-1 rounded-full text-xs font-semibold bg-white/[0.05] text-slate-200 border border-white/10 hover:bg-white/[0.12] transition-colors">SPY</button>
               <button type="button" data-ticker="NVDA" class="quick-ticker px-2.5 py-1 rounded-full text-xs font-semibold bg-white/[0.05] text-slate-200 border border-white/10 hover:bg-white/[0.12] transition-colors">NVDA</button>
@@ -1721,8 +1757,8 @@
           <div id="api-config-panel" class="hidden rounded-2xl bg-black/30 p-3.5 border border-white/10">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="text-xs text-slate-300">
-                <strong class="text-white">MarketData.app 實時 API 金鑰（選填）：</strong>
-                <span class="text-slate-400">AAPL 免金鑰直連實時行情；填入免費 Token 可解鎖全美股實時期權鏈（僅存於本機瀏覽器）。</span>
+                <strong class="text-white">MarketData.app API 金鑰（選填）：</strong>
+                <span class="text-slate-400">AAPL 免金鑰可試抓；填入免費 Token 可抓全美股期權鏈（免費版可能延遲，僅存於本機瀏覽器）。</span>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <input id="md-token-input" type="password" placeholder="貼上 MarketData API Token" class="fintech-input !w-56 !py-1.5 text-xs" />
@@ -1736,6 +1772,7 @@
             <div class="flex items-baseline gap-3 flex-wrap">
               <span id="opt-quote-symbol" class="text-2xl font-bold tracking-tight text-white">AAPL</span>
               <span id="opt-quote-price" class="text-2xl font-bold tabular-nums text-amber-300">$341.43</span>
+              <span id="opt-quote-meta" class="text-[11px] text-slate-400"></span>
               <span id="opt-quote-change" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/[0.07] text-slate-300 tabular-nums">--</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -1744,7 +1781,7 @@
                 <span id="opt-data-badge-text">準備連線行情...</span>
               </span>
               <span id="opt-ws-status" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] text-slate-400 border border-white/10" title="填入 Finnhub 免費 Key 後，正股價會以 WebSocket 實時串流">Finnhub WS 未連線</span>
-              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/[0.05] text-slate-300 border border-white/10 cursor-pointer" title="交易時段（美東平日 09:30-16:00）自動刷新：正股 15 秒、期權鏈 60 秒；手動重新開啟可於非交易時段刷新">
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white/[0.05] text-slate-300 border border-white/10 cursor-pointer" title="交易時段（美東平日 09:30-16:00）自動刷新：正股 15 秒、期權鏈 60 秒；手動重新開啟可於非交易時段刷新">
                 <input id="opt-auto-refresh" type="checkbox" checked class="accent-emerald-400" />
                 <span id="opt-auto-refresh-status">自動刷新：開（交易時段）</span>
               </label>
@@ -1756,18 +1793,18 @@
         <div class="glass-card p-4">
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <div>
-              <label for="opt-exp-select" class="block text-[11px] text-slate-400 mb-1">到期日 (Expiration)</label>
+              <label for="opt-exp-select" class="block text-xs text-slate-400 mb-1">到期日 (Expiration)</label>
               <select id="opt-exp-select" class="fintech-input !py-2 text-xs tabular-nums"></select>
             </div>
             <div>
-              <label for="opt-type-select" class="block text-[11px] text-slate-400 mb-1">期權賣方方向</label>
+              <label for="opt-type-select" class="block text-xs text-slate-400 mb-1">期權賣方方向</label>
               <select id="opt-type-select" class="fintech-input !py-2 text-xs">
                 <option value="P">賣出 Put (Short Put)</option>
                 <option value="C">賣出 Call (Covered Call)</option>
               </select>
             </div>
             <div>
-              <label for="opt-price-basis" class="block text-[11px] text-slate-400 mb-1">權利金基準</label>
+              <label for="opt-price-basis" class="block text-xs text-slate-400 mb-1">權利金基準</label>
               <select id="opt-price-basis" class="fintech-input !py-2 text-xs">
                 <option value="bid">買一價 Bid (保守)</option>
                 <option value="mid" selected>中間價 Mid</option>
@@ -1775,7 +1812,7 @@
               </select>
             </div>
             <div>
-              <label for="opt-moneyness-filter" class="block text-[11px] text-slate-400 mb-1">價內外篩選</label>
+              <label for="opt-moneyness-filter" class="block text-xs text-slate-400 mb-1">價內外篩選</label>
               <select id="opt-moneyness-filter" class="fintech-input !py-2 text-xs">
                 <option value="otm" selected>僅顯示價外 OTM</option>
                 <option value="near">平價附近 (±15%)</option>
@@ -1783,14 +1820,14 @@
               </select>
             </div>
             <div>
-              <label for="opt-margin-input" class="block text-[11px] text-slate-400 mb-1">保證金基準率 (%)</label>
-              <input id="opt-margin-input" type="number" step="5" min="10" max="100" value="20" class="fintech-input !py-2 text-xs tabular-nums font-semibold" />
+              <label for="opt-margin-input" class="block text-xs text-slate-400 mb-1">保證金基準率 (%)</label>
+              <input id="opt-margin-input" type="number" inputmode="decimal" step="5" min="10" max="100" value="20" class="fintech-input !py-2 text-xs tabular-nums font-semibold" />
             </div>
             <div>
-              <label for="opt-cashplus-input" class="block text-[11px] text-amber-300 mb-1">現金寶年化 (%) / 扣費</label>
+              <label for="opt-cashplus-input" class="block text-xs text-amber-300 mb-1">現金寶年化 (%) / 扣費</label>
               <div class="flex items-center gap-2">
-                <input id="opt-cashplus-input" type="number" step="0.1" min="0" max="10" value="3.5" class="fintech-input !py-2 text-xs tabular-nums font-semibold !border-amber-500/30" />
-                <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 shrink-0 cursor-pointer">
+                <input id="opt-cashplus-input" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="3.5" class="fintech-input !py-2 text-xs tabular-nums font-semibold !border-amber-500/30" />
+                <label class="inline-flex items-center gap-1 text-xs text-slate-300 shrink-0 cursor-pointer">
                   <input id="opt-fee-check" type="checkbox" checked class="accent-amber-400" />
                   <span>扣費</span>
                 </label>
@@ -1804,7 +1841,7 @@
           <div class="lg:col-span-8 glass-card overflow-hidden">
             <div class="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
               <div class="text-xs font-semibold text-white flex items-center gap-2">
-                <span>期權鏈即時年化列表</span>
+                <span>期權鏈年化列表</span>
                 <span id="opt-chain-count" class="px-2 py-0.5 rounded-full bg-white/[0.06] text-[11px] text-slate-300 tabular-nums">0 筆</span>
                 <div class="inline-flex items-center p-0.5 rounded-full bg-black/40 border border-white/10 ml-1" role="group" aria-label="期權鏈快速切換">
                   <button type="button" id="btn-chain-quick-put" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 transition-all">Put (SP)</button>
@@ -1816,20 +1853,22 @@
 
             <div id="opt-loading-state" class="hidden py-14 text-center space-y-2.5">
               <div class="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto"></div>
-              <p class="text-xs text-slate-400">正在連線獲取美股實時期權鏈數據...</p>
+              <p class="text-xs text-slate-400">正在連線獲取美股期權鏈數據...</p>
             </div>
 
             <div id="opt-table-wrap" class="overflow-x-auto max-h-[540px]">
               <table class="w-full text-left text-xs whitespace-nowrap">
                 <thead class="sticky top-0 z-10 bg-[#0D111A]/95 backdrop-blur-md text-slate-400 border-b border-white/[0.08]">
                   <tr>
-                    <th class="py-2.5 pl-4 pr-2 cursor-pointer hover:text-amber-300" data-sort="strike">行權價 ⇅</th>
+                    <th class="py-2.5 pl-4 pr-2" data-sort="strike" aria-sort="none"><button type="button" class="sort-btn" data-sort-btn="strike">行權價 <span data-sort-arrow>⇅</span></button></th>
                     <th class="py-2.5 px-2">距離現價</th>
                     <th class="py-2.5 px-2">權利金</th>
+                    <th class="py-2.5 px-2">Bid / Ask</th>
+                    <th class="py-2.5 px-2">Spread%</th>
                     <th class="py-2.5 px-2">IV / Delta</th>
-                    <th class="py-2.5 px-2 cursor-pointer hover:text-emerald-300" data-sort="pureApy">純期權年化 ⇅</th>
-                    <th class="py-2.5 px-2 text-amber-300 cursor-pointer hover:text-amber-200" data-sort="combinedApy">+現金寶總年化 ⇅</th>
-                    <th class="py-2.5 px-2 text-orange-300 cursor-pointer hover:text-orange-200" data-sort="marginApy">保證金年化 ⇅</th>
+                    <th class="py-2.5 px-2" data-sort="pureApy" aria-sort="none"><button type="button" class="sort-btn text-emerald-300" data-sort-btn="pureApy">純期權年化 <span data-sort-arrow>⇅</span></button></th>
+                    <th class="py-2.5 px-2" data-sort="combinedApy" aria-sort="none"><button type="button" class="sort-btn text-amber-300" data-sort-btn="combinedApy">+現金寶總年化 <span data-sort-arrow>⇅</span></button></th>
+                    <th class="py-2.5 px-2" data-sort="marginApy" aria-sort="none"><button type="button" class="sort-btn text-orange-300" data-sort-btn="marginApy">保證金年化 <span data-sort-arrow>⇅</span></button></th>
                     <th class="py-2.5 pl-2 pr-4 text-right">初期保證金</th>
                   </tr>
                 </thead>
@@ -1839,7 +1878,7 @@
           </div>
 
           <!-- Selected Contract Deep Analysis Card -->
-          <div class="lg:col-span-4 glass-card p-5 space-y-4 sticky top-[72px]">
+          <div class="lg:col-span-4 glass-card p-5 space-y-4 lg:sticky lg:top-[76px]">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-[11px] font-semibold text-amber-300">富途實戰下單分析</div>
@@ -1853,26 +1892,26 @@
               <div class="p-3.5 rounded-2xl bg-amber-500/[0.09] border border-amber-500/25 flex items-center justify-between">
                 <div>
                   <div class="text-[11px] font-semibold text-amber-300">現金寶疊加總年化</div>
-                  <div id="sel-cp-breakdown" class="text-[10px] text-slate-400 mt-0.5">期權 --% + 現金寶 --%</div>
+                  <div id="sel-cp-breakdown" class="text-[11px] text-slate-400 mt-0.5">期權 --% + 現金寶 --%</div>
                 </div>
                 <div id="sel-combined-apy" class="text-2xl font-bold tabular-nums text-amber-300">--%</div>
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 <div class="p-3 rounded-2xl bg-orange-500/[0.08] border border-orange-500/25">
-                  <div class="text-[10px] font-semibold text-orange-300">初期保證金年化</div>
+                  <div class="text-[11px] font-semibold text-orange-300">初期保證金年化</div>
                   <div id="sel-margin-apy" class="text-xl font-bold tabular-nums text-orange-400 mt-0.5">--%</div>
-                  <div id="sel-margin-lev" class="text-[10px] text-slate-400 mt-0.5">--x 資金效率</div>
+                  <div id="sel-margin-lev" class="text-[11px] text-slate-400 mt-0.5">--x 資金效率</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-emerald-500/[0.08] border border-emerald-500/25">
-                  <div class="text-[10px] font-semibold text-emerald-300">純期權年化(全額)</div>
+                  <div class="text-[11px] font-semibold text-emerald-300">純期權年化(全額)</div>
                   <div id="sel-pure-apy" class="text-xl font-bold tabular-nums text-emerald-300 mt-0.5">--%</div>
-                  <div id="sel-safety-margin" class="text-[10px] text-slate-400 mt-0.5">安全邊際 --%</div>
+                  <div id="sel-safety-margin" class="text-[11px] text-slate-400 mt-0.5">安全邊際 --%</div>
                 </div>
               </div>
             </div>
 
-            <div id="sel-apy-note" class="hidden rounded-xl bg-amber-500/[0.08] border border-amber-400/25 px-3 py-2 text-[11px] text-amber-200/90 leading-relaxed"></div>
+            <div id="sel-apy-note" class="hidden rounded-xl bg-amber-500/[0.08] border border-amber-400/25 px-3 py-2 text-[11px] text-amber-200/90 leading-relaxed break-words whitespace-normal"></div>
             <div class="divide-y divide-white/[0.06] text-xs">
               <div class="py-1.5 flex justify-between">
                 <span class="text-slate-400">Bid / Ask / Last</span>
@@ -1935,27 +1974,27 @@
           </h2>
           <div class="grid grid-cols-2 gap-3">
             <div class="col-span-2">
-              <label for="b-principal" class="block text-[11px] text-slate-400 mb-1">投入本金</label>
-              <input id="b-principal" type="number" step="100" min="0.01" value="10000" class="fintech-input tabular-nums font-semibold" />
+              <label for="b-principal" class="block text-xs text-slate-400 mb-1">投入本金</label>
+              <input id="b-principal" type="number" inputmode="decimal" step="100" min="0.01" value="10000" class="fintech-input tabular-nums font-semibold" />
             </div>
             <div>
-              <label for="b-input-type" class="block text-[11px] text-slate-400 mb-1">輸入方式</label>
+              <label for="b-input-type" class="block text-xs text-slate-400 mb-1">輸入方式</label>
               <select id="b-input-type" class="fintech-input text-xs">
                 <option value="profit">輸入淨收益金額</option>
                 <option value="final">輸入期末總金額</option>
               </select>
             </div>
             <div>
-              <label id="b-amount-label" for="b-amount" class="block text-[11px] text-slate-400 mb-1">收益金額</label>
-              <input id="b-amount" type="number" step="10" value="320" class="fintech-input tabular-nums font-semibold" />
+              <label id="b-amount-label" for="b-amount" class="block text-xs text-slate-400 mb-1">收益金額</label>
+              <input id="b-amount" type="number" inputmode="decimal" step="10" value="320" class="fintech-input tabular-nums font-semibold" />
             </div>
             <div>
-              <label for="b-days" class="block text-[11px] text-slate-400 mb-1">持有天數 (天)</label>
-              <input id="b-days" type="number" step="1" min="1" value="30" class="fintech-input tabular-nums font-semibold" />
+              <label for="b-days" class="block text-xs text-slate-400 mb-1">持有天數 (天)</label>
+              <input id="b-days" type="number" inputmode="decimal" step="1" min="1" value="30" class="fintech-input tabular-nums font-semibold" />
             </div>
             <div>
-              <label for="b-fees" class="block text-[11px] text-slate-400 mb-1">手續費 / 成本</label>
-              <input id="b-fees" type="number" step="0.5" min="0" value="2.5" class="fintech-input tabular-nums font-semibold" />
+              <label for="b-fees" class="block text-xs text-slate-400 mb-1">手續費 / 成本</label>
+              <input id="b-fees" type="number" inputmode="decimal" step="0.5" min="0" value="2.5" class="fintech-input tabular-nums font-semibold" />
             </div>
           </div>
 
@@ -2089,7 +2128,7 @@
   </div>
 
   <!-- Global API Hub Configuration Modal -->
-  <div id="api-hub-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+  <div id="api-hub-modal" role="dialog" aria-modal="true" aria-label="API 數據源設定" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85">
     <div class="glass-card w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden border-white/15">
       <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -2097,7 +2136,7 @@
             <i data-lucide="plug-zap" class="w-4 h-4"></i>
           </span>
           <div>
-            <h3 class="text-sm sm:text-base font-semibold text-white">全域實時行情 API 數據源管理中心</h3>
+            <h3 class="text-sm sm:text-base font-semibold text-white">全域行情 API 數據源管理中心</h3>
             <p class="text-xs text-slate-400">配置免費 API 金鑰後可隨時熱切換，同步驅動「開倉風控」、「實盤雷達」與「期權鏈」</p>
           </div>
         </div>
@@ -2106,24 +2145,24 @@
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+      <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1 min-h-0">
         <!-- Provider Selector Grid -->
         <div class="space-y-2">
-          <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">1. 選擇主要行情數據源（可隨時更換）</label>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">1. 選擇主要行情數據源（可隨時更換）</label>
           <div id="api-provider-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button type="button" data-provider="free_auto" class="api-provider-card sm:col-span-2 text-left rounded-2xl p-3 border border-emerald-400/50 bg-emerald-500/12 transition-all">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-white">免費免金鑰混合源（Free Public Auto）</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">預設 · 免金鑰即用</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-1">開箱即用免申請金鑰：自動抓取全美股／ETF／VIX／10Y 美債實時價，AAPL 同步直連實時期權鏈</p>
+              <p class="text-[11px] text-slate-400 mt-1">開箱即用免申請金鑰：CBOE 期權鏈約15分鐘延遲優先，正股經公開源抓取；可選填 Finnhub Key 開實時串流、MarketData Token 抓期權鏈</p>
             </button>
             <button type="button" data-provider="marketdata" class="api-provider-card text-left rounded-2xl p-3 border border-sky-400/50 bg-sky-500/12 transition-all">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-white">MarketData.app</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">推薦 · 含期權鏈</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-1">AAPL 免金鑰直連；免費 Token 每日 100 次全美股＋實時期權鏈</p>
+              <p class="text-[11px] text-slate-400 mt-1">AAPL 免金鑰可試抓；免費 Token 每日 100 credits，期權鏈免費版可能延遲</p>
             </button>
 
             <button type="button" data-provider="finnhub" class="api-provider-card text-left rounded-2xl p-3 border border-white/[0.08] bg-white/[0.03] hover:border-white/20 transition-all">
@@ -2131,7 +2170,7 @@
                 <span class="font-bold text-white">Finnhub</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300 border border-sky-500/25">60 次/分免費</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-1">高頻實時美股／ETF 正股報價，期權鏈自動以 BS 理論定價補全</p>
+              <p class="text-[11px] text-slate-400 mt-1">實時美股／ETF 正股報價＋WebSocket 串流；期權鏈以 CBOE 延遲鏈或 BS 理論定價補全</p>
             </button>
 
             <button type="button" data-provider="twelvedata" class="api-provider-card text-left rounded-2xl p-3 border border-white/[0.08] bg-white/[0.03] hover:border-white/20 transition-all">
@@ -2139,7 +2178,7 @@
                 <span class="font-bold text-white">Twelve Data</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] bg-violet-500/15 text-violet-300 border border-violet-500/25">800 次/日免費</span>
               </div>
-              <p class="text-[11px] text-slate-400 mt-1">支援美股／ETF 實時報價與漲跌幅，適合頻繁切換標的試算</p>
+              <p class="text-[11px] text-slate-400 mt-1">支援美股／ETF 正股報價與漲跌幅（免費版可能延遲），適合頻繁切換標的試算</p>
             </button>
 
             <button type="button" data-provider="alphavantage" class="api-provider-card text-left rounded-2xl p-3 border border-white/[0.08] bg-white/[0.03] hover:border-white/20 transition-all">
@@ -2153,7 +2192,7 @@
             <button type="button" data-provider="offline" class="api-provider-card sm:col-span-2 text-left rounded-2xl p-3 border border-white/[0.08] bg-white/[0.03] hover:border-white/20 transition-all">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-white">離線模擬與理論模型（Zero Network）</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/[0.08] text-slate-300">零延遲 · 免金鑰</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/[0.08] text-slate-300">離線快照 · 免金鑰</span>
               </div>
               <p class="text-[11px] text-slate-400 mt-1">完全使用內建 2026/12/10 美股快照與 Black-Scholes 定價模型，不發送任何外部請求</p>
             </button>
@@ -2162,23 +2201,48 @@
 
         <!-- Active Provider API Key Input Panel -->
         <div id="api-key-config-box" class="rounded-2xl bg-black/30 border border-white/[0.08] p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="api-single-key-label-row" class="flex flex-wrap items-center justify-between gap-2">
             <label for="api-hub-key-input" id="api-hub-key-label" class="font-semibold text-white">MarketData.app API Token（選填）</label>
             <a id="api-hub-signup-link" href="https://www.marketdata.app/pricing/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-300 hover:text-sky-200 underline underline-offset-2">免費申請金鑰 ↗</a>
           </div>
-          <div class="flex items-center gap-2">
+          <div id="api-single-key-input-row" class="flex items-center gap-2">
             <input id="api-hub-key-input" type="password" placeholder="貼上您的免費 API Key / Token（僅儲存於本機瀏覽器）" class="fintech-input flex-1 text-xs font-mono" />
-            <button type="button" id="btn-toggle-key-vis" class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/10 text-xs whitespace-nowrap">顯示</button>
+            <button type="button" id="btn-toggle-key-vis" data-target="api-hub-key-input" class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/10 text-xs whitespace-nowrap">顯示</button>
             <button type="button" id="btn-clear-api-key" class="px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs whitespace-nowrap">清除</button>
           </div>
-          <p id="api-hub-key-hint" class="text-[11px] text-slate-400">所有金鑰皆獨立保存於瀏覽器 localStorage，切換數據源時不會遺失其他已填金鑰；若實時請求逾時或超過免費額度，系統將自動無縫降級至離線模型。</p>
+          <div id="api-freeauto-keys" class="hidden space-y-3">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="api-hub-finnhub-key" class="font-semibold text-white">Finnhub Key（選填 · 實時正股串流）</label>
+                <a href="https://finnhub.io/register" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-300 hover:text-sky-200 underline underline-offset-2">免費申請 ↗</a>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="api-hub-finnhub-key" type="password" placeholder="貼上 Finnhub 免費 Key（僅存本機，開 WS 實時串流）" class="fintech-input flex-1 text-xs font-mono" />
+                <button type="button" class="btn-toggle-key-vis px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/10 text-xs whitespace-nowrap" data-target="api-hub-finnhub-key">顯示</button>
+                <button type="button" class="btn-clear-dual-key px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs whitespace-nowrap" data-key="finnhub">清除</button>
+              </div>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label for="api-hub-marketdata-key" class="font-semibold text-white">MarketData Token（選填 · 期權鏈，免費版可能延遲）</label>
+                <a href="https://www.marketdata.app/pricing/" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-300 hover:text-sky-200 underline underline-offset-2">免費申請 ↗</a>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="api-hub-marketdata-key" type="password" placeholder="貼上 MarketData Token（僅存本機）" class="fintech-input flex-1 text-xs font-mono" />
+                <button type="button" class="btn-toggle-key-vis px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 border border-white/10 text-xs whitespace-nowrap" data-target="api-hub-marketdata-key">顯示</button>
+                <button type="button" class="btn-clear-dual-key px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs whitespace-nowrap" data-key="marketdata">清除</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400">免費混合源唔填 key 都用到（CBOE 約15分鐘延遲鏈優先）；Finnhub Key 用嚟開實時正股 WebSocket，MarketData Token 用嚟抓期權鏈，兩者分開儲存。</p>
+          </div>
+          <p id="api-hub-key-hint" class="text-[11px] text-slate-400">所有金鑰皆獨立保存於瀏覽器 localStorage，切換數據源時不會遺失其他已填金鑰；若請求逾時或超過免費額度，系統將自動無縫降級至離線模型。</p>
 
           <!-- Connection Test Status -->
           <div id="api-test-result" class="hidden rounded-xl px-3 py-2 text-[11px] border"></div>
         </div>
 
         <!-- Footer Actions -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07]">
+        <div class="sticky bottom-0 bg-[#0F131A] flex flex-wrap items-center justify-between gap-2 pt-3 pb-1 border-t border-white/[0.07]">
           <button type="button" id="btn-test-api-conn" class="px-4 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] text-slate-100 border border-white/12 font-semibold flex items-center gap-1.5 transition-colors">
             <i data-lucide="radio" class="w-3.5 h-3.5 text-sky-300"></i>
             <span id="btn-test-api-text">測試連線 (AAPL)</span>
@@ -2193,7 +2257,7 @@
   </div>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-24 sm:bottom-5 right-5 z-50 max-w-[calc(100vw-2rem)] flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     /* =========================================================================
@@ -2848,7 +2912,22 @@
         const sym = String(rawSym || '').trim().toUpperCase();
         if (!sym) throw new Error('No symbol');
         const url = `https://cdn.cboe.com/api/global/delayed_quotes/options/${encodeURIComponent(sym)}.json`;
-        const j = await fetchJson(url, {}, 8000);
+        let j = null;
+        try {
+          j = await fetchJson(url, {}, 8000);
+        } catch (directErr) {
+          // Direct CBOE blocked (CORS/Cloudflare in real browser): race public proxies, no keys sent.
+          const proxies = [
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+            `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+            `https://corsproxy.io/?url=${encodeURIComponent(url)}`
+          ];
+          j = await Promise.any(proxies.map((p) => fetchJson(p, {}, 15000).then((payload) => {
+            const d = (payload && (payload.data || payload)) || {};
+            if (!Array.isArray(d.options) || !d.options.length) throw new Error('CBOE proxy payload empty/truncated');
+            return payload;
+          })));
+        }
         const d = (j && (j.data || j)) || {};
         const rawOpts = Array.isArray(d.options) ? d.options : [];
         if (!rawOpts.length) throw new Error('CBOE chain empty');
@@ -2873,7 +2952,7 @@
           if (iv > 3) iv = iv / 100; // tolerate percent-form IV
           expSet.add(exp);
           options.push({
-            key: occ, occ, exp, dte: Math.max(1, dte), type: m[3], strike, bid, ask, last, mid,
+            key: occ, occ, exp, dte: Math.max(0, dte), type: m[3], strike, bid, ask, last, mid,
             iv, delta: Number(o.delta) || 0,
             volume: o.volume != null ? Number(o.volume) : null,
             oi: o.open_interest != null ? Number(o.open_interest) : (o.openInterest != null ? Number(o.openInterest) : null)
@@ -2939,7 +3018,7 @@
       if (!sym) return null;
 
       let base = MARKET_QUOTES_DB[sym];
-      let sourceType = '內建即時行情庫';
+      let sourceType = '內建快照庫';
 
       if (!base) {
         // Deterministic realistic estimation for any custom ticker symbol
@@ -3112,6 +3191,18 @@
       return `${h}:${m}:${r}`;
     }
 
+    function isUsMarketHoursNow() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+        const get = (t) => (parts.find((x) => x.type === t) || {}).value;
+        if (get('weekday') === 'Sat' || get('weekday') === 'Sun') return false;
+        const mins = (Number(get('hour')) % 24) * 60 + Number(get('minute'));
+        return mins >= 570 && mins < 960;
+      } catch (e) { return false; }
+    }
+    function refreshIconsIfNeeded() {
+      if (window.lucide && document.querySelector('i[data-lucide]')) window.lucide.createIcons();
+    }
     function showToast(msg, tone = 'info') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -3128,7 +3219,7 @@
         el.style.transform = 'translateY(8px)';
         el.style.transition = 'all 0.25s ease';
         setTimeout(() => el.remove(), 260);
-      }, 2600);
+      }, 2000);
     }
 
     function copyTextSafe(text) {
@@ -3158,7 +3249,7 @@
     /* =========================================================================
        5. RENDER FUNCTIONS
        ========================================================================= */
-    function renderAll() {
+    function renderAll(opts = {}) {
       const mountainsDone = state.mountains.filter(m => m.done).length;
       const result = RiskEngine.evaluateComplianceGates(
         state.trade,
@@ -3175,23 +3266,21 @@
       renderBrandGlow(result.verdict);
       renderStatusStrip(mountainsDone);
       renderVerdictBanner(result);
-      renderAutoQuoteSummary();
-      renderExpectedMove(result.metrics);
-      renderRiskBentoCards(result.metrics);
-      renderBracketBlueprint(result.bracket);
-      renderGatesMatrix(result.gates);
-      renderRegimeBanner();
-      renderSectors();
-      renderTop5Table();
-      renderWatchlistTable();
-
-      if (state.activeMode !== 'gates') {
-        renderEmergencyDrawerContent();
+      if (state.activeView === 'risk' || opts.forceRisk) {
+        renderAutoQuoteSummary();
+        renderExpectedMove(result.metrics);
+        renderRiskBentoCards(result.metrics);
+        renderBracketBlueprint(result.bracket);
+        renderGatesMatrix(result.gates);
+        if (state.activeMode !== 'gates') renderEmergencyDrawerContent();
       }
-
-      if (window.lucide) {
-        window.lucide.createIcons();
+      if (state.activeView === 'radar' || opts.forceRadar) {
+        renderRegimeBanner();
+        renderSectors();
+        renderTop5Table();
+        renderWatchlistTable();
       }
+      refreshIconsIfNeeded();
     }
 
     function renderBrandGlow(verdict) {
@@ -3310,7 +3399,7 @@
       }
 
       if (res.verdict === 'PASS') {
-        banner.className = 'verdict-card verdict-pass sticky top-[62px] z-30 p-4 sm:p-5';
+        banner.className = 'verdict-card verdict-pass relative z-10 p-4 sm:p-5';
         iconBox.className = 'w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center flex-shrink-0 transition-all duration-500';
         iconBox.innerHTML = '<i data-lucide="shield-check" class="w-6 h-6 text-emerald-400"></i>';
         badge.textContent = 'APPROVE (PASS)';
@@ -3319,7 +3408,7 @@
         summary.textContent = '十關風控與人工核簽全數合規，允許於交易窗口以 Limit Order 執行開倉並同步掛設 Bracket 單。';
         failsContainer.innerHTML = '<span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-200 border border-emerald-500/30 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>全數合規 · 可執行 Limit Order</span>';
       } else {
-        banner.className = 'verdict-card verdict-reject sticky top-[62px] z-30 p-4 sm:p-5';
+        banner.className = 'verdict-card verdict-reject relative z-10 p-4 sm:p-5';
         iconBox.className = 'w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center flex-shrink-0 transition-all duration-500';
         iconBox.innerHTML = '<i data-lucide="shield-x" class="w-6 h-6 text-rose-400"></i>';
         badge.textContent = '禁止開倉 (REJECT)';
@@ -3400,7 +3489,7 @@
             <button type="button" data-tier-id="${t.id}" class="strategy-tier-card text-left rounded-2xl p-3 border transition-all ${activeCls} space-y-2">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-xs font-semibold flex items-center gap-1.5 ${isSelected ? 'text-white' : 'text-slate-200'}">
-                  ${isSelected ? '<span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-sky-400 text-slate-950 text-[9px] font-bold">✓</span>' : ''}
+                  ${isSelected ? '<span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-sky-400 text-slate-950 text-[10px] font-bold">✓</span>' : ''}
                   <span>${t.label}</span>
                 </span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-medium ${t.id === 'balanced' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25' : 'bg-white/[0.06] text-slate-300'}">${t.badge}</span>
@@ -3412,7 +3501,7 @@
                 </div>
                 <span class="text-sm font-semibold text-emerald-300">+$${t.credit.toFixed(2)}</span>
               </div>
-              <div class="flex items-center justify-between text-[10px] tabular-nums pt-1.5 border-t border-white/[0.06]">
+              <div class="flex items-center justify-between text-[11px] tabular-nums pt-1.5 border-t border-white/[0.06]">
                 <span class="text-slate-400">年化 <strong class="text-slate-200">${t.annYield.toFixed(1)}%</strong></span>
                 <span class="${capOk ? 'text-emerald-300' : 'text-rose-300'}">曝險 ${t.notionalPct.toFixed(1)}% NAV</span>
               </div>
@@ -3671,20 +3760,20 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">原倉行使價 ($)</label>
-                <input id="avg-s1" type="number" step="0.5" value="${state.avgTool.curStrike}" class="fintech-input tabular-nums" />
+                <label class="block text-xs text-slate-400 mb-1">原倉行使價 ($)</label>
+                <input id="avg-s1" type="number" inputmode="decimal" step="0.5" value="${state.avgTool.curStrike}" class="fintech-input tabular-nums" />
               </div>
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">原倉張數</label>
-                <input id="avg-q1" type="number" step="1" min="1" value="${state.avgTool.curQty}" class="fintech-input tabular-nums" />
+                <label class="block text-xs text-slate-400 mb-1">原倉張數</label>
+                <input id="avg-q1" type="number" inputmode="decimal" step="1" min="1" value="${state.avgTool.curQty}" class="fintech-input tabular-nums" />
               </div>
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">擬加倉行使價 ($)</label>
-                <input id="avg-s2" type="number" step="0.5" value="${state.avgTool.addStrike}" class="fintech-input tabular-nums" />
+                <label class="block text-xs text-slate-400 mb-1">擬加倉行使價 ($)</label>
+                <input id="avg-s2" type="number" inputmode="decimal" step="0.5" value="${state.avgTool.addStrike}" class="fintech-input tabular-nums" />
               </div>
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">擬加倉張數</label>
-                <input id="avg-q2" type="number" step="1" min="0" value="${state.avgTool.addQty}" class="fintech-input tabular-nums" />
+                <label class="block text-xs text-slate-400 mb-1">擬加倉張數</label>
+                <input id="avg-q2" type="number" inputmode="decimal" step="1" min="0" value="${state.avgTool.addQty}" class="fintech-input tabular-nums" />
               </div>
             </div>
             <div class="rounded-2xl ${res.exceedsCap ? 'bg-rose-500/[0.07] border-rose-500/30' : 'bg-emerald-500/[0.07] border-emerald-500/30'} border p-4 flex flex-col justify-between gap-2 tabular-nums">
@@ -3811,7 +3900,7 @@
             <div class="text-xs font-semibold text-white truncate">${s.tickers}</div>
             <div class="flex items-baseline justify-between mt-2 pt-2 border-t border-white/[0.06] tabular-nums">
               <span class="text-sm font-bold ${pos ? 'text-emerald-300' : 'text-rose-300'}">${pos ? '+' : ''}${val.toFixed(2)}%</span>
-              <span class="text-[10px] text-slate-400">RS ${s.rs}</span>
+              <span class="text-[11px] text-slate-400">RS ${s.rs}</span>
             </div>
           </div>
         `;
@@ -3899,7 +3988,7 @@
             <td class="py-2.5 px-2.5 text-slate-400">${item.note}</td>
           </tr>
         `;
-      }).join('') : '<tr><td colspan="6" class="py-8 text-center text-slate-500">無符合條件之觀察標的</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="py-8 text-center text-slate-400">無符合條件之觀察標的</td></tr>';
     }
 
     /* =========================================================================
@@ -4005,7 +4094,7 @@
 
       if (mode !== 'gates') {
         renderEmergencyDrawerContent();
-        if (window.lucide) window.lucide.createIcons();
+        refreshIconsIfNeeded();
       }
     }
 
@@ -4090,10 +4179,12 @@
           state.fontSize = size;
           const px = size === 'lg' ? '16.5px' : size === 'md' ? '15.2px' : '14px';
           document.documentElement.style.setProperty('--root-size', px);
+          document.documentElement.style.setProperty('--label-size', size === 'lg' ? '14px' : size === 'md' ? '13px' : '12px');
+          document.documentElement.style.setProperty('--body-size', size === 'lg' ? '16px' : size === 'md' ? '15px' : '14px');
           document.querySelectorAll('.font-size-btn').forEach(b => {
             b.className = b.dataset.font === size
-              ? 'font-size-btn px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 text-white transition-all'
-              : 'font-size-btn px-2.5 py-1 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all';
+              ? 'font-size-btn px-3 py-2 rounded-full text-xs font-medium bg-white/15 text-white transition-all'
+              : 'font-size-btn px-3 py-2 rounded-full text-xs font-medium text-slate-400 hover:text-white transition-all';
           });
         });
       });
@@ -4175,7 +4266,7 @@
             const liveQ = await ApiService.fetchStockQuote(sym);
             if (liveQ && liveQ.price > 0 && snap) {
               snap.spot = Number(liveQ.price.toFixed(2));
-              liveTag = `${liveQ.providerName} 實時 (${liveQ.latencyMs}ms)`;
+              liveTag = `${liveQ.providerName} 報價 (${liveQ.latencyMs}ms)`;
               isLive = true;
             }
           }
@@ -4223,7 +4314,7 @@
         const now = new Date();
         const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
         document.getElementById('auto-quote-timestamp').textContent = `${liveTag} · ${ts} 更新`;
-        document.getElementById('quote-source-badge').textContent = isLive ? `實時同步 ${snap.ticker}` : `快照同步 ${snap.ticker}`;
+        document.getElementById('quote-source-badge').textContent = isLive ? `行情同步 ${snap.ticker}` : `快照同步 ${snap.ticker}`;
 
         syncInputsFromState();
         renderAll();
@@ -4304,7 +4395,7 @@
         }
         if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
           e.preventDefault();
-          const targetId = state.view === 'futu' ? 'opt-symbol-input' : 'inp-quick-ticker';
+          const targetId = state.activeView === 'futu' ? 'opt-symbol-input' : 'inp-quick-ticker';
           const inp = document.getElementById(targetId);
           if (inp) { inp.focus(); inp.select(); }
         }
@@ -4319,7 +4410,7 @@
         const q = String(query || '').trim().toUpperCase();
         const keys = Object.keys(MARKET_QUOTES_DB).filter(k => !q || k.includes(q)).slice(0, 8);
         if (!keys.length) {
-          acBox.innerHTML = `<button type="button" data-ac-sym="${q}" class="w-full px-3.5 py-2.5 text-left text-xs hover:bg-white/[0.07] flex items-center justify-between"><span class="font-semibold text-sky-300">獲取「${q}」智能估算報價</span><span class="text-[10px] text-slate-400">按 Enter 載入</span></button>`;
+          acBox.innerHTML = `<button type="button" data-ac-sym="${q}" class="w-full px-3.5 py-2.5 text-left text-xs hover:bg-white/[0.07] flex items-center justify-between"><span class="font-semibold text-sky-300">獲取「${q}」智能估算報價</span><span class="text-[11px] text-slate-400">按 Enter 載入</span></button>`;
         } else {
           acBox.innerHTML = keys.map(k => {
             const d = MARKET_QUOTES_DB[k];
@@ -4329,7 +4420,7 @@
                   <span class="font-bold text-white">${k}</span>
                   <span class="px-1.5 py-0.5 rounded text-[10px] bg-white/[0.07] text-slate-300">${d.assetClass === 'etf' ? 'ETF' : '個股'}</span>
                 </div>
-                <div class="text-slate-300">$${d.spot.toFixed(2)} <span class="text-slate-500 ml-1">IV ${d.iv}%</span></div>
+                <div class="text-slate-300">$${d.spot.toFixed(2)} <span class="text-slate-400 ml-1">IV ${d.iv}%</span></div>
               </button>
             `;
           }).join('');
@@ -4430,7 +4521,10 @@
         renderAll();
       });
       let radarSyncedOnce = false;
+      let radarSyncing = false;
       async function syncRadarLiveQuotes(silent = false) {
+        if (radarSyncing) return;
+        if (silent && document.hidden) return;
         const cfg = ApiService.getConfig();
         const badge = document.getElementById('radar-data-badge');
         const btnText = document.getElementById('btn-sync-radar-text');
@@ -4438,6 +4532,7 @@
           if (!silent) showToast('目前為離線模式，請先於右上角 API 設定選擇免費數據源並填入金鑰', 'amber');
           return;
         }
+        radarSyncing = true;
         if (btnText) btnText.textContent = '同步中...';
         try {
           const syms = ['SPY', 'QQQ', '^VIX', '^TNX', 'CIBR', 'PANW', 'XLP', 'XLV'];
@@ -4460,7 +4555,7 @@
             if (vEl) vEl.textContent = map['^VIX'].price.toFixed(2);
             fmtChgBadge(document.getElementById('radar-vix-chg'), map['^VIX'].changePct);
             const vpEl = document.getElementById('radar-vix-pts');
-            if (vpEl) vpEl.textContent = '實時同步';
+            if (vpEl) vpEl.textContent = '行情同步';
             updatedCount++;
           }
           if (map['^TNX']) {
@@ -4488,26 +4583,43 @@
               updatedCount++;
             }
           });
+          const baselineNote = (!map['^VIX'] || !map['^TNX'])
+            ? (cfg.provider === 'free_auto' ? '（VIX/美債維持基準值）' : '（VIX/美債此數據源不支援，維持基準值）') : '';
+          if (!map['^VIX']) { const vpEl = document.getElementById('radar-vix-pts'); if (vpEl) vpEl.textContent = '基準值'; }
           if (updatedCount > 0) {
             renderTop5Table();
+            state.radarCountdownSec = 60;
+            const updEl = document.getElementById('radar-last-update');
+            const nowT = new Date();
+            if (updEl) updEl.textContent = `${String(nowT.getHours()).padStart(2, '0')}:${String(nowT.getMinutes()).padStart(2, '0')}`;
             const now = new Date();
             const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
             if (badge) {
               badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-pointer';
-              badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 breathing-dot"></span>${cfg.meta.name} 實時同步 · ${ts}（美債/VIX 維持基準）`;
+              badge.textContent = '';
+              const dot = document.createElement('span');
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 breathing-dot';
+              badge.append(dot, document.createTextNode(`${cfg.meta.name} 同步 · ${ts} · 成功 ${updatedCount}/${syms.length}${baselineNote}`));
             }
-            if (!silent) showToast(`已透過 ${cfg.meta.name} 同步 SPY / QQQ 與候選標的實時報價`, 'emerald');
+            if (!silent) showToast(updatedCount >= syms.length
+              ? `雷達同步完成：成功 ${updatedCount}/${syms.length} 隻`
+              : `雷達部分同步：成功 ${updatedCount}/${syms.length} 隻，其餘維持基準/舊值${baselineNote}`, updatedCount >= syms.length ? 'emerald' : 'amber');
           } else {
             if (badge) {
               badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30 cursor-pointer';
-              badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>示範基準快照（需於右上角填入免費 API 金鑰）';
+              badge.textContent = '示範基準快照（同步失敗 0/' + syms.length + '，需於右上角填入免費 API 金鑰）';
             }
-            if (!silent) showToast(`${cfg.meta.name} 需填入免費 API 金鑰才可拉取 SPY / QQQ 實時價（目前顯示示範快照）`, 'amber');
+            if (!silent) showToast(`雷達同步失敗：成功 0/${syms.length} 隻（目前顯示基準快照）`, 'amber');
           }
+        } catch (err) {
+          if (!silent) showToast('雷達同步失敗，維持基準/舊值', 'amber');
         } finally {
-          if (btnText) btnText.textContent = '同步實時行情';
+          radarSyncing = false;
+          if (btnText) btnText.textContent = '同步行情';
         }
       }
+      window.__syncRadarLiveQuotes = syncRadarLiveQuotes;
+      document.getElementById('btn-refresh-radar')?.addEventListener('click', () => syncRadarLiveQuotes(false));
       document.getElementById('btn-sync-radar')?.addEventListener('click', () => syncRadarLiveQuotes(false));
       document.getElementById('radar-data-badge')?.addEventListener('click', () => syncRadarLiveQuotes(false));
       const initApiCfg = ApiService.getConfig();
@@ -4798,6 +4910,7 @@
         badgeBaseText: '',
         badgeBaseClass: '',
         chainFetching: false,
+        pendingSymbol: '',
         autoRefresh: true,
         autoRefreshManual: false,
         wsConnected: false,
@@ -4805,6 +4918,7 @@
       };
 
       function fmtMoney(val, decimals = 2) {
+        if (!Number.isFinite(Number(val))) return '—';
         const n = Number(val) || 0;
         const sign = n < 0 ? '-' : '';
         return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -4816,7 +4930,7 @@
       }
       function fmtPct(val, decimals = 2) {
         const n = Number(val);
-        if (!Number.isFinite(n)) return '0.00%';
+        if (!Number.isFinite(n)) return '—';
         if (n > 9999) return '>9,999%';
         if (n < -999) return '<-999%';
         return n.toFixed(decimals) + '%';
@@ -4925,7 +5039,7 @@
         });
 
         return {
-          fullCapital, initialMargin, bpUsed, marginDenom, leverage,
+          fullCapital, initialMargin, bpUsed, marginDenom, leverage, purePeriodRoi,
           grossPremium, fees, netPremium, effectiveOptionProfit,
           cashPlusInterest, totalProfit, dailyProfit, pureApy, netCapital, netCapitalApy,
           compoundApy, assignedApy, marginApy, cpAnnualizedContribution,
@@ -4961,7 +5075,7 @@
         const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
         const parts = expStr.split('-').map(Number);
         const expUtc = Date.UTC(parts[0], parts[1] - 1, parts[2]);
-        return Math.max(1, Math.round((expUtc - todayUtc) / 86400000));
+        return Math.round((expUtc - todayUtc) / 86400000); // 0 = expires today, negative = expired
       }
 
       function generateFallbackChain(symbol, spot, baseIv) {
@@ -4997,7 +5111,7 @@
               options.push({
                 key: `${symbol}_${exp}_${type}_${strike}`,
                 occ: `${symbol} ${exp} ${strike}${type}`,
-                exp, dte, type, strike, bid, ask, last,
+                exp, dte: Math.max(0, dte), type, strike, bid, ask, last,
                 mid: Number(((bid + ask) / 2).toFixed(2)),
                 iv: skewIv, delta: res.delta, volume: null, oi: null
               });
@@ -5043,7 +5157,7 @@
       }
 
       /* --- Finnhub WebSocket real-time spot stream (only when user filled a Finnhub key) --- */
-      let fhWs = null, fhWsSymbol = '', fhWsKey = '', fhWsBackoffMs = 1000, fhWsReconnectTimer = null, fhWsRenderTimer = null;
+      let fhWs = null, fhWsSymbol = '', fhWsKey = '', fhWsBackoffMs = 1000, fhWsReconnectTimer = null, fhWsRenderTimer = null, fhWsHeaderTimer = null;
       function setWsStatus(text, ok) {
         const el = document.getElementById('opt-ws-status');
         if (!el) return;
@@ -5104,7 +5218,9 @@
           fState.wsLastTradeTs = Number(last.t) || Date.now();
           const tradeTime = new Date(fState.wsLastTradeTs).toLocaleTimeString('zh-Hant', { hour12: false });
           setWsStatus(`Finnhub WS 實時 · ${fState.symbol} · 最後成交 ${tradeTime}`, true);
-          renderOptionsHeader();
+          if (!fhWsHeaderTimer) {
+            fhWsHeaderTimer = setTimeout(() => { fhWsHeaderTimer = null; renderOptionsHeader(); }, 250);
+          }
           if (!fhWsRenderTimer) {
             fhWsRenderTimer = setTimeout(() => { fhWsRenderTimer = null; renderOptionsTable(); }, 1000);
           }
@@ -5151,9 +5267,10 @@
       }
       let lastSpotRefreshTs = 0, lastChainRefreshTs = 0, spotRefreshing = false;
       async function autoRefreshTick() {
+        if (document.hidden) return;
         renderAutoRefreshStatus();
         updateDataFreshnessBadge();
-        if (document.hidden || fState.subMode !== 'chain' || !fState.optLoadedOnce || !autoRefreshEffective()) return;
+        if (fState.subMode !== 'chain' || !fState.optLoadedOnce || !autoRefreshEffective()) return;
         const now = Date.now();
         // Chain every 60s (silent, keep selected expiration)
         if (!fState.chainFetching && now - lastChainRefreshTs >= 60000 && fState.chainUpdatedTs && now - fState.chainUpdatedTs >= 60000) {
@@ -5192,7 +5309,7 @@
           parsed.push({
             key: (chain.optionSymbol && chain.optionSymbol[i]) || `${sym}_${exp}_${side}_${strike}`,
             occ: (chain.optionSymbol && chain.optionSymbol[i]) || `${sym} ${exp} ${strike}${side}`,
-            exp, dte: Math.max(1, dte), type: side, strike, bid, ask, last, mid,
+            exp, dte: Math.max(0, calcDte(exp)), type: side, strike, bid, ask, last, mid,
             iv: Number(chain.iv && chain.iv[i]) || 0,
             delta: Number(chain.delta && chain.delta[i]) || 0,
             volume: chain.volume ? Number(chain.volume[i]) : null,
@@ -5204,7 +5321,11 @@
 
       async function fetchOptionsForSymbol(rawSymbol, opts = {}) {
         const sym = String(rawSymbol || 'AAPL').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '');
-        if (!sym || fState.chainFetching) return;
+        if (!sym) return;
+        if (fState.chainFetching) {
+          if (sym !== fState.symbol) fState.pendingSymbol = sym;
+          return;
+        }
         const silent = Boolean(opts.silent);
         const prevExp = opts.preserveExp ? fState.selectedExp : '';
         fState.symbol = sym;
@@ -5217,6 +5338,10 @@
         const apiCfg = ApiService.getConfig();
         fState.mdToken = apiCfg.keys.marketdata || '';
         fState.chainFetching = true;
+        const fetchBtn = document.getElementById('btn-fetch-options');
+        const fetchBtnText = document.getElementById('btn-fetch-options-text');
+        if (fetchBtn) { fetchBtn.disabled = true; fetchBtn.classList.add('opacity-60', 'cursor-not-allowed'); }
+        if (fetchBtnText) fetchBtnText.textContent = '抓取中...';
 
         if (!silent) {
           loadingEl.classList.remove('hidden');
@@ -5269,7 +5394,7 @@
             }
             const spot = Number((quoteRes.last && quoteRes.last[0]) || (quoteRes.mid && quoteRes.mid[0]) || 0);
             const chgPct = Number(quoteRes.changepct && quoteRes.changepct[0]) * 100 || 0;
-            const futureExps = expRes.expirations.filter((e) => calcDte(e) >= 1);
+            const futureExps = expRes.expirations.filter((e) => calcDte(e) >= 0);
             if (!spot || futureExps.length === 0) throw new Error('No valid quote/expirations');
             const targetExp = pickExp(futureExps);
             const liveRows = await fetchLiveChainForExpiration(sym, targetExp);
@@ -5326,6 +5451,8 @@
           }
         } finally {
           fState.chainFetching = false;
+          if (fetchBtn) { fetchBtn.disabled = false; fetchBtn.classList.remove('opacity-60', 'cursor-not-allowed'); }
+          if (fetchBtnText) fetchBtnText.textContent = '獲取行情數據';
           loadingEl.classList.add('hidden');
           tableWrap.classList.remove('hidden');
           if (!silent) fState.selectedOptionKey = null;
@@ -5334,6 +5461,9 @@
           populateExpirationDropdown();
           renderOptionsTable();
           ensureFinnhubWs();
+          const pending = fState.pendingSymbol;
+          fState.pendingSymbol = '';
+          if (pending && pending !== sym) fetchOptionsForSymbol(pending);
         }
       }
 
@@ -5359,9 +5489,31 @@
         renderOptionsTable();
       }
 
+      let chartLoading = false, chartLoadFailed = false, lastChartArgs = null;
+      function ensureChartJs() {
+        if (typeof Chart !== 'undefined' || chartLoading || chartLoadFailed) return;
+        chartLoading = true;
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js';
+        sc.onload = () => { chartLoading = false; if (lastChartArgs) renderFutuChart(...lastChartArgs); };
+        sc.onerror = () => {
+          chartLoading = false; chartLoadFailed = true;
+          const ctx = document.getElementById('futu-yield-chart');
+          if (ctx && ctx.parentElement && !document.getElementById('chart-fallback-note')) {
+            const note = document.createElement('p');
+            note.id = 'chart-fallback-note';
+            note.className = 'text-xs text-amber-300 py-4 text-center';
+            note.textContent = '圖表載入失敗（網絡/CDN），數字試算不受影響，請稍後重新整理。';
+            ctx.parentElement.appendChild(note);
+          }
+        };
+        document.head.appendChild(sc);
+      }
       function renderFutuChart(cpOnly, pureApy, combinedApy, marginApy) {
+        lastChartArgs = [cpOnly, pureApy, combinedApy, marginApy];
         const ctx = document.getElementById('futu-yield-chart');
-        if (!ctx || typeof Chart === 'undefined') return;
+        if (!ctx) return;
+        if (typeof Chart === 'undefined') { ensureChartJs(); return; }
         const dataVals = [
           Number(Math.max(0, cpOnly).toFixed(2)),
           Number(Math.max(-100, pureApy).toFixed(2)),
@@ -5433,8 +5585,13 @@
           : (fState.strategy === 'short_put' ? '全額接貨本金 (行權價×100)' : '正股名義價值 (現價×100)');
         document.getElementById('res-pure-badge').textContent = isCC ? '靜態未行權' : '全額無槓桿';
         document.getElementById('res-secondary-label').textContent = isCC ? '若被行權總年化' : '複利年化 (APY)';
-        document.getElementById('res-margin-title').innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5"></i> ${marginBasis === 'bpr' ? '淨購買力年化' : '初期保證金年化'}`;
-        if (window.lucide) lucide.createIcons();
+        const marginTitleEl = document.getElementById('res-margin-title');
+        const marginTitleText = marginBasis === 'bpr' ? '淨購買力年化' : '初期保證金年化';
+        if (marginTitleEl.dataset.label !== marginTitleText) {
+          marginTitleEl.dataset.label = marginTitleText;
+          marginTitleEl.innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5"></i> ${marginTitleText}`;
+          refreshIconsIfNeeded();
+        }
 
         document.getElementById('res-combined-apy').textContent = fmtPct(m.combinedApy);
         document.getElementById('res-opt-part').textContent = fmtPct(m.pureApy);
@@ -5531,6 +5688,14 @@
       function renderOptionsHeader() {
         document.getElementById('opt-quote-symbol').textContent = fState.symbol;
         document.getElementById('opt-quote-price').textContent = fmtMoney(fState.spotPrice);
+        const metaEl = document.getElementById('opt-quote-meta');
+        if (metaEl) {
+          const t = fState.spotUpdatedTs ? new Date(fState.spotUpdatedTs).toLocaleTimeString('zh-Hant', { hour12: false }) : '';
+          metaEl.textContent = fState.wsConnected
+            ? `WS 實時串流${t ? ' · ' + t : ''}`
+            : !isUsMarketHours() ? `非交易時段，顯示最後報價${t ? ' · ' + t : ''}`
+            : t ? `報價更新 ${t}（延遲級別見右側標示）` : '';
+        }
         const chgEl = document.getElementById('opt-quote-change');
         const sign = fState.changePct > 0 ? '+' : '';
         chgEl.textContent = `${sign}${fState.changePct.toFixed(2)}%`;
@@ -5540,9 +5705,12 @@
       }
 
       function populateExpirationDropdown() {
-        document.getElementById('opt-exp-select').innerHTML = fState.expirations.map((exp) =>
-          `<option value="${exp}" ${exp === fState.selectedExp ? 'selected' : ''}>${exp}（剩餘 ${calcDte(exp)} 天）</option>`
-        ).join('');
+        fState.expirations = fState.expirations.filter((exp) => calcDte(exp) >= 0);
+        if (!fState.expirations.includes(fState.selectedExp)) fState.selectedExp = fState.expirations[0] || '';
+        document.getElementById('opt-exp-select').innerHTML = fState.expirations.map((exp) => {
+          const d = calcDte(exp);
+          return `<option value="${exp}" ${exp === fState.selectedExp ? 'selected' : ''}>${exp}（${d === 0 ? '今日到期 · 0 天' : `剩餘 ${d} 天`}）</option>`;
+        }).join('');
       }
 
       function getOptionPriceByBasis(opt) {
@@ -5569,7 +5737,7 @@
               marginRatePct: strategy === 'covered_call' ? Math.max(30, marginRate) : marginRate,
               marginBasis: 'initial', cashPlusEnabled: cpRate > 0, cashPlusRatePct: cpRate, includeFees
             });
-            return { ...o, usedPrem: prem, distPct, isOtm, metrics };
+            return { ...o, dte: Math.max(0, calcDte(o.exp)), usedPrem: prem, distPct, isOtm, metrics };
           })
           .filter((r) => r.usedPrem > 0.01);
 
@@ -5588,7 +5756,7 @@
         const tbody = document.getElementById('opt-chain-tbody');
 
         if (rows.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-slate-500">此篩選條件下無有效報價合約，請切換「顯示全部行權價」或更換到期日。</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-slate-400">此篩選條件下無有效報價合約，請切換「顯示全部行權價」或更換到期日。</td></tr>';
           return;
         }
 
@@ -5601,7 +5769,11 @@
           fState.selectedOptionKey = activeRow.key;
         }
 
+        const wrapEl = document.getElementById('opt-table-wrap');
+        const prevScrollTop = wrapEl ? wrapEl.scrollTop : 0;
+        const prevScrollLeft = wrapEl ? wrapEl.scrollLeft : 0;
         tbody.innerHTML = rows.map((r) => {
+          const spreadPct = (r.bid > 0 && r.ask > 0 && r.mid > 0) ? ((r.ask - r.bid) / r.mid) * 100 : NaN;
           const selected = r.key === fState.selectedOptionKey;
           const rowCls = selected
             ? 'bg-amber-500/[0.14] ring-1 ring-inset ring-amber-400/45 cursor-pointer'
@@ -5617,6 +5789,8 @@
               </td>
               <td class="py-2.5 px-2 text-slate-400">${distSign}${r.distPct.toFixed(1)}%</td>
               <td class="py-2.5 px-2 font-semibold text-white">$${r.usedPrem.toFixed(2)}</td>
+              <td class="py-2.5 px-2 text-slate-300">$${(r.bid || 0).toFixed(2)} / $${(r.ask || 0).toFixed(2)}</td>
+              <td class="py-2.5 px-2 font-semibold ${Number.isFinite(spreadPct) && spreadPct > 10 ? 'text-rose-300' : 'text-slate-300'}">${Number.isFinite(spreadPct) ? spreadPct.toFixed(1) + '%' : '—'}</td>
               <td class="py-2.5 px-2 text-[11px] text-slate-400">${ivText} / ${deltaText}</td>
               <td class="py-2.5 px-2 font-semibold text-emerald-300">${fmtPct(r.metrics.pureApy, 1)}</td>
               <td class="py-2.5 px-2 font-bold text-amber-300">${fmtPct(r.metrics.combinedApy, 1)}</td>
@@ -5626,13 +5800,7 @@
           `;
         }).join('');
 
-        tbody.querySelectorAll('tr[data-opt-key]').forEach((tr) => {
-          tr.addEventListener('click', () => {
-            fState.selectedOptionKey = tr.getAttribute('data-opt-key');
-            renderOptionsTable();
-          });
-        });
-
+        if (wrapEl) { wrapEl.scrollTop = prevScrollTop; wrapEl.scrollLeft = prevScrollLeft; }
         renderSelectedOptionPanel(activeRow);
       }
 
@@ -5641,7 +5809,7 @@
         const typeLabel = r.type === 'P' ? '賣出認沽 (Short Put)' : '擔保認購 (Covered Call)';
         document.getElementById('sel-title').textContent = `${fState.symbol} $${r.strike.toFixed(2)} ${r.type === 'P' ? 'Put' : 'Call'}`;
         document.getElementById('sel-subtitle').textContent = `${typeLabel} · 到期 ${r.exp}`;
-        document.getElementById('sel-dte-badge').textContent = `${r.dte} 天`;
+        document.getElementById('sel-dte-badge').textContent = `${Math.max(0, calcDte(r.exp))} 天`;
 
         document.getElementById('sel-combined-apy').textContent = fmtPct(m.combinedApy);
         document.getElementById('sel-cp-breakdown').textContent = `期權 ${fmtPct(m.pureApy, 1)} + 現金寶 ${fmtPct(m.cpAnnualizedContribution, 2)}`;
@@ -5657,7 +5825,7 @@
           : '理論鏈無量能';
         const periodMult = (365 / Math.max(1, r.dte)).toFixed(2);
         const selRoiEl = document.getElementById('sel-period-roi');
-        if (selRoiEl) selRoiEl.textContent = `${(m.purePeriodRoi * 100).toFixed(2)}% (×${periodMult}次/年)`;
+        if (selRoiEl) selRoiEl.textContent = Number.isFinite(m.purePeriodRoi) ? `${(m.purePeriodRoi * 100).toFixed(2)}% (×${periodMult}次/年)` : '—';
         const selNetCapEl = document.getElementById('sel-netcap-apy');
         if (selNetCapEl) selNetCapEl.textContent = fmtPct(m.netCapApy);
         document.getElementById('sel-full-cap').textContent = fmtMoney(m.fullCapital, 0);
@@ -5955,14 +6123,30 @@
         document.getElementById('opt-cashplus-input').addEventListener('input', renderOptionsTable);
         document.getElementById('opt-fee-check').addEventListener('change', renderOptionsTable);
 
-        document.querySelectorAll('#panel-chain-mode th[data-sort]').forEach((th) => {
-          th.addEventListener('click', () => {
-            const key = th.getAttribute('data-sort');
+        document.getElementById('opt-chain-tbody')?.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr[data-opt-key]');
+          if (!tr) return;
+          fState.selectedOptionKey = tr.getAttribute('data-opt-key');
+          renderOptionsTable();
+        });
+        const syncSortHeaders = () => {
+          document.querySelectorAll('#panel-chain-mode th[data-sort]').forEach((th) => {
+            const active = th.getAttribute('data-sort') === fState.sortKey;
+            th.setAttribute('aria-sort', active ? (fState.sortAsc ? 'ascending' : 'descending') : 'none');
+            const arrow = th.querySelector('[data-sort-arrow]');
+            if (arrow) arrow.textContent = active ? (fState.sortAsc ? '↑' : '↓') : '⇅';
+          });
+        };
+        document.querySelectorAll('#panel-chain-mode [data-sort-btn]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-sort-btn');
             if (fState.sortKey === key) fState.sortAsc = !fState.sortAsc;
-            else { fState.sortKey = key; fState.sortAsc = false; }
+            else { fState.sortKey = key; fState.sortAsc = key === 'strike'; }
+            syncSortHeaders();
             renderOptionsTable();
           });
         });
+        syncSortHeaders();
 
         document.getElementById('btn-send-to-calc').addEventListener('click', () => {
           const raw = document.getElementById('btn-send-to-calc').dataset.payload;
@@ -6021,7 +6205,7 @@
           };
           state.selectedTier = 'custom';
           const tsEl = document.getElementById('auto-quote-timestamp');
-          if (tsEl) tsEl.textContent = `來自實時期權鏈 · ${sym} ${p.exp || ''}`;
+          if (tsEl) tsEl.textContent = `來自期權鏈（延遲級別見鏈頁標示）· ${sym} ${p.exp || ''}`;
           const badgeEl = document.getElementById('quote-source-badge');
           if (badgeEl) badgeEl.textContent = `已帶入 ${sym} ${strat === 'covered_call' ? 'CC' : 'SP'} 合約`;
 
@@ -6078,7 +6262,7 @@
         fetchOptionsForSymbol(symbol || fState.symbol);
       }
 
-      return { init, onActivate, loadFromRisk, openChainFor, reloadChain: () => fetchOptionsForSymbol(fState.symbol) };
+      return { init, onActivate, loadFromRisk, openChainFor, ensureFinnhubWs, reloadChain: () => fetchOptionsForSymbol(fState.symbol) };
     })();
 
     /* =========================================================================
@@ -6098,13 +6282,13 @@
       const hasKey = Boolean(cfg.keys[cfg.provider]);
       if (cfg.provider === 'offline') {
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        label.textContent = '離線模式';
+        label.textContent = 'API · 離線模式';
       } else if (hasKey) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400 breathing-dot';
-        label.textContent = `${cfg.meta.short} 實時`;
+        label.textContent = `API · ${cfg.meta.short}`;
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-sky-400 breathing-dot';
-        label.textContent = cfg.provider === 'marketdata' ? 'API · MarketData' : `API · ${cfg.meta.short}`;
+        label.textContent = `API · ${cfg.meta.short}`;
       }
     }
 
@@ -6123,7 +6307,21 @@
       const signup = document.getElementById('api-hub-signup-link');
       const testBtn = document.getElementById('btn-test-api-conn');
 
-      if (draftProvider === 'offline') {
+      const dualBox = document.getElementById('api-freeauto-keys');
+      const singleLblRow = document.getElementById('api-single-key-label-row');
+      const singleInpRow = document.getElementById('api-single-key-input-row');
+      const isFreeAuto = draftProvider === 'free_auto';
+      if (dualBox) dualBox.classList.toggle('hidden', !isFreeAuto);
+      if (singleLblRow) singleLblRow.classList.toggle('hidden', isFreeAuto);
+      if (singleInpRow) singleInpRow.classList.toggle('hidden', isFreeAuto);
+      if (isFreeAuto) {
+        const fh = document.getElementById('api-hub-finnhub-key');
+        const md = document.getElementById('api-hub-marketdata-key');
+        if (fh) fh.value = draftKeys.finnhub || '';
+        if (md) md.value = draftKeys.marketdata || '';
+        keyBox.classList.remove('opacity-50', 'pointer-events-none');
+        testBtn.classList.remove('opacity-40', 'pointer-events-none');
+      } else if (draftProvider === 'offline') {
         keyBox.classList.add('opacity-50', 'pointer-events-none');
         keyLbl.textContent = meta.keyLabel;
         keyInp.value = '';
@@ -6148,8 +6346,9 @@
         draftKeys = { ...cfg.keys };
         renderApiHubModal();
         modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
       };
-      const closeModal = () => modal.classList.add('hidden');
+      const closeModal = () => { modal.classList.add('hidden'); document.body.style.overflow = ''; };
 
       document.getElementById('btn-open-api-hub').addEventListener('click', openModal);
       document.getElementById('btn-close-api-hub').addEventListener('click', closeModal);
@@ -6165,14 +6364,30 @@
 
       const keyInp = document.getElementById('api-hub-key-input');
       keyInp.addEventListener('input', e => {
-        if (draftProvider !== 'offline') draftKeys[draftProvider] = e.target.value.trim();
+        if (draftProvider !== 'offline' && draftProvider !== 'free_auto') draftKeys[draftProvider] = e.target.value.trim();
       });
-
-      document.getElementById('btn-toggle-key-vis').addEventListener('click', e => {
-        const isPwd = keyInp.type === 'password';
-        keyInp.type = isPwd ? 'text' : 'password';
-        e.target.textContent = isPwd ? '隱藏' : '顯示';
+      const fhInp = document.getElementById('api-hub-finnhub-key');
+      const mdInp = document.getElementById('api-hub-marketdata-key');
+      if (fhInp) fhInp.addEventListener('input', e => { draftKeys.finnhub = e.target.value.trim(); });
+      if (mdInp) mdInp.addEventListener('input', e => { draftKeys.marketdata = e.target.value.trim(); });
+      document.querySelectorAll('.btn-clear-dual-key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.key;
+          draftKeys[k] = '';
+          const inp = document.getElementById(k === 'finnhub' ? 'api-hub-finnhub-key' : 'api-hub-marketdata-key');
+          if (inp) inp.value = '';
+        });
       });
+      const toggleKeyVis = (e) => {
+        const btn = e.currentTarget;
+        const inp = document.getElementById(btn.dataset.target || 'api-hub-key-input');
+        if (!inp) return;
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        btn.textContent = isPwd ? '隱藏' : '顯示';
+      };
+      document.getElementById('btn-toggle-key-vis').addEventListener('click', toggleKeyVis);
+      document.querySelectorAll('.btn-toggle-key-vis').forEach(btn => btn.addEventListener('click', toggleKeyVis));
 
       document.getElementById('btn-clear-api-key').addEventListener('click', () => {
         if (draftProvider !== 'offline') {
@@ -6186,11 +6401,11 @@
         const txtEl = document.getElementById('btn-test-api-text');
         txtEl.textContent = '連線測試中...';
         resEl.className = 'rounded-xl px-3 py-2 text-[11px] border border-sky-500/30 bg-sky-500/10 text-sky-200';
-        resEl.textContent = `正在向 ${ApiService.PROVIDERS[draftProvider].name} 請求 AAPL 實時報價...`;
+        resEl.textContent = `正在向 ${ApiService.PROVIDERS[draftProvider].name} 請求 AAPL 報價...`;
         resEl.classList.remove('hidden');
 
         try {
-          const q = await ApiService.fetchStockQuote('AAPL', draftProvider, draftKeys[draftProvider] || '');
+          const q = await ApiService.fetchStockQuote('AAPL', draftProvider, draftProvider === 'free_auto' ? '' : (draftKeys[draftProvider] || ''));
           resEl.className = 'rounded-xl px-3 py-2 text-[11px] border border-emerald-500/35 bg-emerald-500/12 text-emerald-200 tabular-nums';
           resEl.textContent = `✓ 連線成功！${q.providerName} 回傳 AAPL 現價 $${q.price.toFixed(2)}（延遲 ${q.latencyMs}ms）`;
         } catch (err) {
@@ -6202,7 +6417,9 @@
       });
 
       document.getElementById('btn-save-api-hub').addEventListener('click', () => {
+        delete draftKeys.free_auto; // legacy mis-saved key slot, ignore
         ApiService.saveConfig(draftProvider, draftKeys);
+        if (typeof FutuModule !== 'undefined' && FutuModule.ensureFinnhubWs) FutuModule.ensureFinnhubWs();
         const mdInput = document.getElementById('md-token-input');
         if (mdInput) mdInput.value = draftKeys.marketdata || '';
         updateApiHubBadge();
@@ -6214,7 +6431,7 @@
       });
 
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') closeModal();
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
       });
 
       updateApiHubBadge();
@@ -6227,7 +6444,7 @@
       try {
         const base = window.location.origin && window.location.origin !== 'null'
           ? `${window.location.origin}${window.location.pathname}`
-          : 'https://lemonclff.github.io/';
+          : 'https://lemonclff.github.io/options-terminal/';
         const params = new URLSearchParams({
           ticker: String(t.ticker || 'QQQM').toUpperCase(),
           strategy: t.strategy === 'covered_call' ? 'covered_call' : 'short_put',
@@ -6270,7 +6487,7 @@
         if (el) el.textContent = Number(m.vix.price).toFixed(2);
         fmtBadge(document.getElementById('radar-vix-chg'), m.vix.chgPct);
         const pts = document.getElementById('radar-vix-pts');
-        if (pts) pts.textContent = snap.source || 'AI 實時注入';
+        if (pts) pts.textContent = snap.source || 'AI 快照注入';
         updated++;
       }
       if (m.us10y && Number(m.us10y.yield) > 0) {
@@ -6328,9 +6545,12 @@
           badge.className = isStale
             ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-200 border border-amber-400/30 cursor-pointer'
             : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-pointer';
-          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isStale ? 'bg-amber-400' : 'bg-emerald-400 breathing-dot'}"></span>${snap.source || 'AI 快照'} · ${tsStr}${isStale ? ` (已逾 ${ageMin} 分)` : ''}`;
+          badge.textContent = '';
+          const bDot = document.createElement('span');
+          bDot.className = `w-1.5 h-1.5 rounded-full ${isStale ? 'bg-amber-400' : 'bg-emerald-400 breathing-dot'}`;
+          badge.append(bDot, document.createTextNode(`${snap.source || 'AI 快照'} · ${tsStr}${isStale ? ` (已逾 ${ageMin} 分)` : ''}`));
         }
-        renderAll();
+        renderAll({ forceRadar: true, forceRisk: true });
       }
       return updated > 0;
     }
@@ -6389,14 +6609,21 @@
     }
 
     async function loadExternalSnapshotJson(url = './data/market_snapshot.json') {
+      const showFail = () => {
+        const badge = document.getElementById('radar-data-badge');
+        if (badge) badge.textContent = '快照載入失敗，顯示內建基準（點此同步行情）';
+      };
       try {
-        if (window.location.protocol === 'file:') return false;
+        if (window.location.protocol === 'file:') { showFail(); return false; }
         const sep = url.includes('?') ? '&' : '?';
         const resp = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' });
-        if (!resp.ok) return false;
+        if (!resp.ok) { showFail(); return false; }
         const data = await resp.json();
-        return applyAiSnapshot(data);
+        const ok = applyAiSnapshot(data);
+        if (!ok) showFail();
+        return ok;
       } catch (_) {
+        showFail();
         return false;
       }
     }
@@ -6477,7 +6704,7 @@
           cooldownRemainingSec: state.cooldownRemainingSec
         });
         return {
-          view: state.view,
+          view: state.activeView,
           regime: state.regime,
           trade: { ...state.trade },
           verdict: result.verdict,
@@ -6522,15 +6749,19 @@
           }
         }
 
-        state.radarCountdownSec -= 1;
-        if (state.radarCountdownSec <= 0) {
-          state.radarCountdownSec = 60;
-          const now = new Date();
-          const upd = document.getElementById('radar-last-update');
-          if (upd) upd.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        }
         const rcd = document.getElementById('radar-countdown');
-        if (rcd) rcd.textContent = String(state.radarCountdownSec);
+        if (document.hidden || state.activeView !== 'radar') {
+          if (rcd) rcd.textContent = String(state.radarCountdownSec);
+        } else if (!isUsMarketHoursNow()) {
+          if (rcd) rcd.textContent = '—'; // non-market: no auto refresh, last-sync time stays shown
+        } else {
+          state.radarCountdownSec -= 1;
+          if (state.radarCountdownSec <= 0) {
+            state.radarCountdownSec = 60;
+            if (window.__syncRadarLiveQuotes) window.__syncRadarLiveQuotes(true);
+          }
+          if (rcd) rcd.textContent = String(state.radarCountdownSec);
+        }
       }, 1000);
     });
   </script>
